@@ -13,13 +13,14 @@
   <meta name="apple-mobile-web-app-title" content="Связи" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Связи — Игра слов" />
-  <meta property="og:description" content="Найди 4 скрытые группы по 4 слова. Кампания, Игра дня, Бесконечный режим и Гранд Лайн." />
+  <meta property="og:description" content="Найди 4 скрытые группы по 4 слова. Кампания, Игра дня, Бесконечный режим, Гранд Лайн и игра вдвоём." />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Связи — Игра слов" />
   <meta name="twitter:description" content="Найди 4 скрытые группы по 4 слова." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Crect x='9' y='9' width='21' height='21' rx='5' fill='%23f3d58d'/%3E%3Crect x='34' y='9' width='21' height='21' rx='5' fill='%23a8d5ba'/%3E%3Crect x='9' y='34' width='21' height='21' rx='5' fill='%23a5c8e8'/%3E%3Crect x='34' y='34' width='21' height='21' rx='5' fill='%23cbb4e8'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23faf7f2'/%3E%3Crect x='24' y='24' width='60' height='60' rx='14' fill='%23f3d58d'/%3E%3Crect x='96' y='24' width='60' height='60' rx='14' fill='%23a8d5ba'/%3E%3Crect x='24' y='96' width='60' height='60' rx='14' fill='%23a5c8e8'/%3E%3Crect x='96' y='96' width='60' height='60' rx='14' fill='%23cbb4e8'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -43,6 +44,7 @@
       --pill-text: #24211e;
       --nav-bg: #efeae1;
       --nav-active: #ffffff;
+      --partner-accent: #d96b78;
     }
 
     html.dark {
@@ -64,6 +66,7 @@
       --pill-text: #1e1b18;
       --nav-bg: #25221e;
       --nav-active: #3a352f;
+      --partner-accent: #e58591;
     }
 
     * {
@@ -108,6 +111,24 @@
       border-color: var(--text-main);
     }
 
+    .seg-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border-soft);
+      background-color: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background-color: var(--btn-solid-bg);
+      color: var(--btn-solid-text);
+      border-color: var(--btn-solid-bg);
+    }
+
     .icon-btn {
       width: 34px;
       height: 34px;
@@ -143,7 +164,7 @@
     .menu-mode-btn {
       width: 100%;
       text-align: left;
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 14px;
       border: 1px solid var(--border-soft);
       background-color: var(--surface);
@@ -167,6 +188,7 @@
 
     /* Tactile word tiles */
     .word-tile {
+      position: relative;
       background-color: var(--tile-bg);
       color: var(--text-main);
       border-radius: 12px;
@@ -216,6 +238,21 @@
       color: var(--tile-selected-text);
       border-color: transparent;
       box-shadow: 0 3px 9px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Co-op Partner Selection Ring & Corner Dot */
+    .word-tile.partner-selected {
+      box-shadow: 0 0 0 2.5px var(--partner-accent);
+    }
+    .word-tile.partner-selected::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: var(--partner-accent);
     }
 
     /* Drag-to-reorder states */
@@ -268,6 +305,15 @@
     }
     .tile-shake {
       animation: tileShake 0.4s ease-in-out;
+    }
+
+    @keyframes countdownPop {
+      0%   { opacity: 0; transform: scale(0.6); }
+      30%  { opacity: 1; transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .countdown-pop {
+      animation: countdownPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Solved Tray Pill Slot */
@@ -431,6 +477,12 @@
   <!-- Pastel Confetti Overlay -->
   <canvas id="confetti-canvas"></canvas>
 
+  <!-- Duel 3-2-1 Countdown Overlay -->
+  <div id="countdown-overlay" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[3px] flex flex-col items-center justify-center p-4">
+    <div id="countdown-number" class="text-7xl font-extrabold text-white tracking-tight">3</div>
+    <div class="mt-2 text-sm font-semibold text-white/80">Дуэль начинается</div>
+  </div>
+
   <!-- General Toast -->
   <div
     id="toast"
@@ -486,6 +538,29 @@
       </p>
     </header>
 
+    <!-- Multiplayer / Challenge Status Strip -->
+    <section id="mp-bar" class="hidden w-full mb-2.5">
+      <div class="surface-card rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="mp-status-dot" class="w-2 h-2 rounded-full bg-[#a8d5ba] shrink-0"></span>
+          <span id="mp-status-text" class="font-bold truncate">Вдвоём</span>
+        </div>
+
+        <!-- Duel Opponent 4-Slot Progress -->
+        <div id="mp-duel-progress" class="hidden items-center gap-2">
+          <span class="text-[11px] text-[var(--text-muted)] font-medium">Соперник:</span>
+          <div id="mp-partner-slots" class="flex items-center gap-1"></div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="mp-timer" class="hidden font-mono font-bold text-xs px-2 py-0.5 rounded-md bg-[var(--tile-bg)]">00:00</span>
+          <button id="btn-mp-leave" type="button" class="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] underline underline-offset-2 cursor-pointer">
+            Выйти
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- Compact Solved Tray (2x2 micro-chip bar, NO vertical stacking) -->
     <section id="solved-tray-section" aria-label="Найденные группы" class="w-full mb-3">
       <div id="solved-tray" class="grid grid-cols-2 gap-1.5 w-full"></div>
@@ -508,13 +583,31 @@
         </h2>
         <p id="complete-desc" class="mt-1 text-sm text-[var(--text-muted)]"></p>
         <div id="complete-grid" class="mt-3.5 inline-flex flex-col items-center gap-1 select-none"></div>
+
+        <!-- Side-by-side Comparison Box (Duel & Async Challenge) -->
+        <div id="complete-compare-box" class="hidden mt-4 grid grid-cols-2 gap-2 text-left">
+          <div class="rounded-xl p-3 bg-[var(--tile-bg)] border border-[var(--border-soft)]">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Ты</div>
+            <div id="compare-me-time" class="text-base font-extrabold mt-0.5">--:--</div>
+            <div id="compare-me-meta" class="text-[11px] text-[var(--text-muted)] mt-0.5"></div>
+          </div>
+          <div class="rounded-xl p-3 bg-[var(--tile-bg)] border border-[var(--border-soft)]">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Соперник</div>
+            <div id="compare-them-time" class="text-base font-extrabold mt-0.5">--:--</div>
+            <div id="compare-them-meta" class="text-[11px] text-[var(--text-muted)] mt-0.5"></div>
+          </div>
+        </div>
+
         <div id="complete-custom-note" class="hidden mt-4 surface-card rounded-2xl px-4 py-3.5 text-left relative overflow-hidden">
           <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#f3d58d] via-[#a8d5ba] via-[#a5c8e8] to-[#cbb4e8]"></div>
           <p id="complete-custom-note-text" class="font-handwritten text-[22px] leading-[1.35]"></p>
           <p class="font-handwritten text-[22px] text-right text-[#d96b78] mt-1 leading-none">♥</p>
         </div>
-        <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          <button id="btn-complete-secondary" type="button" class="hidden nyt-btn nyt-btn-outline px-5">
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <button id="btn-complete-challenge" type="button" class="hidden nyt-btn nyt-btn-outline px-4 text-xs sm:text-sm">
+            Бросить вызов
+          </button>
+          <button id="btn-complete-secondary" type="button" class="hidden nyt-btn nyt-btn-outline px-4 text-xs sm:text-sm">
             Скопировать
           </button>
           <button id="btn-complete-primary" type="button" class="nyt-btn nyt-btn-solid px-6">
@@ -528,12 +621,27 @@
         id="board-failed-card"
         class="hidden modal-card w-full surface-card rounded-2xl shadow-sm p-5 text-center mt-3"
       >
-        <h2 class="text-lg font-extrabold">
+        <h2 id="failed-title" class="text-lg font-extrabold">
           Попытки закончились
         </h2>
         <p id="failed-desc" class="mt-1 text-xs sm:text-sm text-[var(--text-muted)]">
           Кампания начнётся заново с 1-го этапа и новым набором слов.
         </p>
+
+        <!-- Side-by-side Comparison Box on Loss (Duel / Challenge) -->
+        <div id="failed-compare-box" class="hidden mt-3.5 grid grid-cols-2 gap-2 text-left">
+          <div class="rounded-xl p-3 bg-[var(--tile-bg)] border border-[var(--border-soft)]">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Ты</div>
+            <div id="fcompare-me-time" class="text-sm font-extrabold mt-0.5">Попытки вышли</div>
+            <div id="fcompare-me-meta" class="text-[11px] text-[var(--text-muted)] mt-0.5"></div>
+          </div>
+          <div class="rounded-xl p-3 bg-[var(--tile-bg)] border border-[var(--border-soft)]">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Соперник</div>
+            <div id="fcompare-them-time" class="text-sm font-extrabold mt-0.5">--:--</div>
+            <div id="fcompare-them-meta" class="text-[11px] text-[var(--text-muted)] mt-0.5"></div>
+          </div>
+        </div>
+
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
           <button id="btn-retry-board" type="button" class="nyt-btn nyt-btn-solid px-6">
             Начать заново с 1-го этапа
@@ -562,7 +670,7 @@
     </div>
   </main>
 
-  <!-- Burger Menu Drawer (Modes, Builder & Stats) -->
+  <!-- Burger Menu Drawer (Modes, Multiplayer, Builder & Stats) -->
   <div
     id="menu-modal"
     class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[3px] flex modal-backdrop"
@@ -570,7 +678,7 @@
     aria-modal="true"
     aria-label="Меню режимов"
   >
-    <div class="drawer-panel w-[290px] max-w-[85vw] h-full bg-[var(--bg-page)] border-r border-[var(--border-soft)] shadow-2xl p-5 flex flex-col">
+    <div class="drawer-panel w-[290px] max-w-[85vw] h-full bg-[var(--bg-page)] border-r border-[var(--border-soft)] shadow-2xl p-5 flex flex-col overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <span class="text-lg font-extrabold tracking-tight">Режимы игры</span>
         <button id="btn-close-menu" type="button" class="icon-btn" aria-label="Закрыть меню">
@@ -613,6 +721,14 @@
       </div>
 
       <div class="mt-auto pt-4 border-t border-[var(--border-soft)] flex flex-col gap-2">
+        <button id="btn-menu-multiplayer" type="button" class="menu-mode-btn flex items-center justify-between">
+          <div>
+            <div class="font-bold text-sm">Играть вдвоём</div>
+            <div class="text-[11px] text-[var(--text-muted)] mt-0.5">Кооп, Дуэль и Вызов по ссылке</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+
         <button id="btn-menu-builder" type="button" class="menu-mode-btn flex items-center justify-between">
           <div>
             <div class="font-bold text-sm">Создать доску</div>
@@ -626,6 +742,91 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Multiplayer Lobby Modal (Co-op / Live Duel / Join) -->
+  <div
+    id="mp-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4 modal-backdrop overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mp-modal-title"
+  >
+    <div class="modal-card relative w-full max-w-[420px] bg-[var(--bg-page)] border border-[var(--border-soft)] rounded-3xl shadow-2xl p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between mb-3.5">
+        <div>
+          <h2 id="mp-modal-title" class="text-lg sm:text-xl font-extrabold leading-tight">Играть вдвоём</h2>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">Прямое соединение между браузерами</p>
+        </div>
+        <button id="btn-close-mp" type="button" class="icon-btn shrink-0" aria-label="Закрыть">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Create vs Join tabs -->
+      <div class="flex gap-1.5 mb-4">
+        <button id="mp-tab-create" type="button" class="seg-btn active">Создать комнату</button>
+        <button id="mp-tab-join" type="button" class="seg-btn">Подключиться</button>
+      </div>
+
+      <!-- Create Panel -->
+      <div id="mp-panel-create" class="space-y-3">
+        <div class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Формат</div>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg-btn active" data-mp-format="coop">Вдвоём (Кооп)</button>
+            <button type="button" class="seg-btn" data-mp-format="duel">Дуэль (На время)</button>
+          </div>
+          <p id="mp-format-hint" class="text-[11px] text-[var(--text-muted)] mt-2 leading-snug">
+            Общая доска и жизни. Выборы напарника подсвечиваются тонкой рамкой в реальном времени.
+          </p>
+        </div>
+
+        <div class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Набор категорий</div>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg-btn active" data-mp-deck="infinite">Обычный микс</button>
+            <button type="button" class="seg-btn" data-mp-deck="grandline">Гранд Лайн</button>
+          </div>
+        </div>
+
+        <div id="mp-waiting-box" class="hidden surface-card rounded-2xl p-3.5 text-center">
+          <div class="flex items-center justify-center gap-2 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-[#f3d58d] animate-pulse"></span>
+            <span id="mp-waiting-text">Ожидаем напарника...</span>
+          </div>
+          <input id="mp-room-link" type="text" readonly class="builder-input mt-2.5 text-[11px] select-all text-center" />
+          <div class="mt-2.5 flex items-center justify-center gap-2">
+            <button id="btn-mp-copy-link" type="button" class="nyt-btn nyt-btn-solid text-xs py-2 px-4">
+              Скопировать ссылку
+            </button>
+            <button id="btn-mp-cancel-room" type="button" class="nyt-btn nyt-btn-outline text-xs py-2 px-4">
+              Отмена
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-mp-create-room" type="button" class="nyt-btn nyt-btn-solid w-full py-2.5">
+          Создать комнату
+        </button>
+      </div>
+
+      <!-- Join Panel -->
+      <div id="mp-panel-join" class="hidden space-y-3">
+        <div class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Ссылка или код комнаты</div>
+          <input id="mp-join-input" type="text" class="builder-input" placeholder="Вставь ссылку #room=... или код" />
+        </div>
+        <p id="mp-join-status" class="hidden text-xs font-semibold text-center text-[var(--text-muted)]"></p>
+        <button id="btn-mp-join-room" type="button" class="nyt-btn nyt-btn-solid w-full py-2.5">
+          Войти в комнату
+        </button>
+      </div>
+
+      <p class="mt-3.5 text-[11px] text-center text-[var(--text-muted)] leading-snug">
+        Для асинхронной игры нажми «Бросить вызов» после победы на любой обычной доске — ссылка отправится с твоим временем.
+      </p>
     </div>
   </div>
 
@@ -739,7 +940,7 @@
         </li>
         <li class="flex items-start gap-2.5">
           <span class="shrink-0 w-5 h-5 rounded-full bg-[var(--tile-bg)] font-bold text-[11px] flex items-center justify-center mt-0.5">3</span>
-          <span>В меню слева доступны <b>4 режима</b>: Кампания, Игра дня, Бесконечный и хардкорный <b>Гранд Лайн</b> (только One Piece, 3 ошибки).</span>
+          <span>В меню слева доступны <b>4 режима</b>, конструктор досок и <b>«Играть вдвоём»</b> (Кооп, Дуэль на время и Вызов по ссылке).</span>
         </li>
       </ul>
 
@@ -1203,11 +1404,14 @@
       duplicate() {
         playSoftTone({ startFreq: 195, endFreq: 155, duration: 0.06, vol: 0.022, cutoff: 420 });
         if (navigator.vibrate) navigator.vibrate(12);
+      },
+      tick() {
+        playSoftTone({ startFreq: 440, duration: 0.06, vol: 0.02, cutoff: 900 });
       }
     };
 
     /* ============================================================
-       4. SEEDED RNG, OVERSTUFFED MIXER & CUSTOM LINK CODEC
+       4. SEEDED RNG, OVERSTUFFED MIXER & LINK CODECS
        ============================================================ */
     function hashString(str) {
       let h = 2166136261 >>> 0;
@@ -1250,30 +1454,44 @@
       return new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
     }
 
-    // UTF-8 safe base64url encode/decode for #board=... secret links
-    function encodeBoardPayload(payload) {
+    function formatMs(ms) {
+      if (ms == null || isNaN(ms) || ms < 0) return "--:--";
+      const totalSec = Math.floor(ms / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function encodePayload(payload) {
       const bytes = new TextEncoder().encode(JSON.stringify(payload));
       let bin = "";
       bytes.forEach((b) => { bin += String.fromCharCode(b); });
       return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
-    function decodeBoardPayload(encoded) {
+    function decodePayload(encoded) {
       try {
         let b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4) b64 += "=";
         const bin = atob(b64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const data = JSON.parse(new TextDecoder().decode(bytes));
-        if (!data || !Array.isArray(data.g) || data.g.length !== 4) return null;
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return null;
+      }
+    }
+
+    function parseCategoriesFromPayload(data) {
+      if (!data || !Array.isArray(data.g) || data.g.length !== 4) return null;
+      try {
         const categories = data.g.map((grp, idx) => {
           if (!grp || typeof grp.t !== "string" || !Array.isArray(grp.w) || grp.w.length !== 4) {
             throw new Error("Invalid group");
           }
           return {
             id: idx,
-            sourceId: `custom_${idx}`,
+            sourceId: `ext_${idx}`,
             title: grp.t.trim(),
             color: DIFF_META[idx].color,
             code: DIFF_META[idx].code,
@@ -1282,10 +1500,30 @@
         });
         const allWords = categories.flatMap((c) => c.words);
         if (allWords.some((w) => !w) || new Set(allWords).size !== 16) return null;
-        return { categories, note: typeof data.n === "string" ? data.n.trim() : "" };
+        return categories;
       } catch {
         return null;
       }
+    }
+
+    function decodeBoardPayload(encoded) {
+      const data = decodePayload(encoded);
+      const categories = parseCategoriesFromPayload(data);
+      if (!categories) return null;
+      return { categories, note: typeof data.n === "string" ? data.n.trim() : "" };
+    }
+
+    function decodeChallengePayload(encoded) {
+      const data = decodePayload(encoded);
+      const categories = parseCategoriesFromPayload(data);
+      if (!categories) return null;
+      return {
+        categories,
+        maxMistakes: data.m === 3 ? 3 : 4,
+        targetMs: typeof data.t === "number" ? data.t : 0,
+        targetMistakes: typeof data.e === "number" ? data.e : 0,
+        targetAttempts: typeof data.a === "number" ? data.a : 4
+      };
     }
 
     function generateBoard({
@@ -1389,26 +1627,34 @@
       return generateBoard({ mode, rng, excludeIds: new Set(), coreOnly: false, forceOnePiece: false, forcePersonalDiff: null });
     }
 
-    function createFreshBoardState(categories, maxMistakes, rng = Math.random) {
-      const rawTiles = [];
-      categories.forEach((cat) => {
-        cat.words.forEach((word) => rawTiles.push({ word, categoryId: cat.id }));
-      });
+    function createFreshBoardState(categories, maxMistakes, rng = Math.random, fixedTiles = null) {
+      let tiles;
+      if (fixedTiles) {
+        tiles = fixedTiles.map((t) => ({ ...t }));
+      } else {
+        const rawTiles = [];
+        categories.forEach((cat) => {
+          cat.words.forEach((word) => rawTiles.push({ word, categoryId: cat.id }));
+        });
+        tiles = shuffleWithRng(rawTiles, rng);
+      }
       return {
         categories,
-        tiles: shuffleWithRng(rawTiles, rng),
+        tiles,
         selectedWords: [],
         solvedCategoryIds: [],
         mistakesLeft: maxMistakes,
         maxMistakes,
         previousGuessKeys: [],
         history: [],
-        status: "playing"
+        status: "playing",
+        startedAt: Date.now(),
+        elapsedMs: 0
       };
     }
 
     /* ============================================================
-       5. PERSISTENT STATE & STATS
+       5. PERSISTENT STATE, STATS & MULTIPLAYER SESSION
        ============================================================ */
     let prefs = { dark: false, sound: true, seenIntro: false };
     let stats = {
@@ -1431,21 +1677,40 @@
         stages: [],
         board: null
       },
-      daily: {
-        dateKey: null,
+      daily: { dateKey: null, board: null },
+      infinite: { board: null },
+      grandline: { board: null },
+      custom: { note: "", board: null },
+      challenge: {
+        targetMs: 0,
+        targetMistakes: 0,
+        targetAttempts: 4,
         board: null
       },
-      infinite: {
-        board: null
-      },
-      grandline: {
-        board: null
-      },
-      custom: {
-        note: "",
-        board: null
+      coop: { board: null },
+      duel: { board: null }
+    };
+
+    const mp = {
+      peer: null,
+      conn: null,
+      role: null, // "host" | "guest"
+      roomId: null,
+      format: "coop", // "coop" | "duel"
+      deck: "infinite", // "infinite" | "grandline"
+      connected: false,
+      partnerSelectedWords: [],
+      partnerDuel: {
+        solvedColors: [],
+        mistakesLeft: 4,
+        maxMistakes: 4,
+        status: "playing",
+        elapsedMs: 0,
+        attempts: 0
       }
     };
+
+    const EPHEMERAL_MODES = new Set(["custom", "challenge", "coop", "duel"]);
 
     function loadStorage() {
       try {
@@ -1455,14 +1720,19 @@
         if (s) stats = { ...stats, ...s };
         const st = JSON.parse(localStorage.getItem(STORAGE_KEY_STATE));
         if (st && st.campaign && st.daily && st.infinite && st.grandline) {
-          appState = { ...appState, ...st, custom: appState.custom };
-          if (appState.activeMode === "custom") {
+          appState = {
+            ...appState,
+            ...st,
+            custom: appState.custom,
+            challenge: appState.challenge,
+            coop: appState.coop,
+            duel: appState.duel
+          };
+          if (EPHEMERAL_MODES.has(appState.activeMode)) {
             appState.activeMode = "campaign";
           }
         }
-      } catch {
-        // Ignore storage errors
-      }
+      } catch {}
     }
 
     function savePrefs() {
@@ -1476,8 +1746,11 @@
     function saveState() {
       try {
         const toSave = {
-          ...appState,
-          activeMode: appState.activeMode === "custom" ? "campaign" : appState.activeMode
+          activeMode: EPHEMERAL_MODES.has(appState.activeMode) ? "campaign" : appState.activeMode,
+          campaign: appState.campaign,
+          daily: appState.daily,
+          infinite: appState.infinite,
+          grandline: appState.grandline
         };
         localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(toSave));
       } catch {}
@@ -1515,8 +1788,8 @@
     }
 
     function ensureModeReady(mode) {
-      if (mode === "custom") {
-        if (!appState.custom.board) {
+      if (EPHEMERAL_MODES.has(mode)) {
+        if (!appState[mode] || !appState[mode].board) {
           appState.activeMode = "campaign";
           ensureModeReady("campaign");
         }
@@ -1566,14 +1839,44 @@
     const confettiCanvas = document.getElementById("confetti-canvas");
     const ctx = confettiCanvas.getContext("2d");
 
+    const countdownOverlay = document.getElementById("countdown-overlay");
+    const countdownNumber = document.getElementById("countdown-number");
     const toastEl = document.getElementById("toast");
 
     const menuModal = document.getElementById("menu-modal");
     const btnOpenMenu = document.getElementById("btn-open-menu");
     const btnCloseMenu = document.getElementById("btn-close-menu");
+    const btnMenuMultiplayer = document.getElementById("btn-menu-multiplayer");
     const btnMenuBuilder = document.getElementById("btn-menu-builder");
     const btnMenuStats = document.getElementById("btn-menu-stats");
     const menuModeBtns = document.querySelectorAll(".menu-mode-btn[data-mode]");
+
+    const mpModal = document.getElementById("mp-modal");
+    const btnCloseMp = document.getElementById("btn-close-mp");
+    const mpTabCreate = document.getElementById("mp-tab-create");
+    const mpTabJoin = document.getElementById("mp-tab-join");
+    const mpPanelCreate = document.getElementById("mp-panel-create");
+    const mpPanelJoin = document.getElementById("mp-panel-join");
+    const mpFormatBtns = document.querySelectorAll("[data-mp-format]");
+    const mpDeckBtns = document.querySelectorAll("[data-mp-deck]");
+    const mpFormatHint = document.getElementById("mp-format-hint");
+    const mpWaitingBox = document.getElementById("mp-waiting-box");
+    const mpWaitingText = document.getElementById("mp-waiting-text");
+    const mpRoomLinkInput = document.getElementById("mp-room-link");
+    const btnMpCopyLink = document.getElementById("btn-mp-copy-link");
+    const btnMpCancelRoom = document.getElementById("btn-mp-cancel-room");
+    const btnMpCreateRoom = document.getElementById("btn-mp-create-room");
+    const mpJoinInput = document.getElementById("mp-join-input");
+    const mpJoinStatus = document.getElementById("mp-join-status");
+    const btnMpJoinRoom = document.getElementById("btn-mp-join-room");
+
+    const mpBar = document.getElementById("mp-bar");
+    const mpStatusDot = document.getElementById("mp-status-dot");
+    const mpStatusText = document.getElementById("mp-status-text");
+    const mpDuelProgress = document.getElementById("mp-duel-progress");
+    const mpPartnerSlots = document.getElementById("mp-partner-slots");
+    const mpTimerEl = document.getElementById("mp-timer");
+    const btnMpLeave = document.getElementById("btn-mp-leave");
 
     const builderModal = document.getElementById("builder-modal");
     const btnCloseBuilder = document.getElementById("btn-close-builder");
@@ -1593,13 +1896,25 @@
     const completeTitle = document.getElementById("complete-title");
     const completeDesc = document.getElementById("complete-desc");
     const completeGrid = document.getElementById("complete-grid");
+    const completeCompareBox = document.getElementById("complete-compare-box");
+    const compareMeTime = document.getElementById("compare-me-time");
+    const compareMeMeta = document.getElementById("compare-me-meta");
+    const compareThemTime = document.getElementById("compare-them-time");
+    const compareThemMeta = document.getElementById("compare-them-meta");
     const completeCustomNote = document.getElementById("complete-custom-note");
     const completeCustomNoteText = document.getElementById("complete-custom-note-text");
+    const btnCompleteChallenge = document.getElementById("btn-complete-challenge");
     const btnCompletePrimary = document.getElementById("btn-complete-primary");
     const btnCompleteSecondary = document.getElementById("btn-complete-secondary");
 
     const boardFailedCard = document.getElementById("board-failed-card");
+    const failedTitle = document.getElementById("failed-title");
     const failedDesc = document.getElementById("failed-desc");
+    const failedCompareBox = document.getElementById("failed-compare-box");
+    const fcompareMeTime = document.getElementById("fcompare-me-time");
+    const fcompareMeMeta = document.getElementById("fcompare-me-meta");
+    const fcompareThemTime = document.getElementById("fcompare-them-time");
+    const fcompareThemMeta = document.getElementById("fcompare-them-meta");
     const btnRetryBoard = document.getElementById("btn-retry-board");
 
     const mistakesBar = document.getElementById("mistakes-bar");
@@ -1645,9 +1960,10 @@
     let pendingDockIds = new Set();
     let dismissActiveDiscovery = null;
     let lastGeneratedCustomPayload = null;
+    let liveTimerInterval = null;
 
     /* ============================================================
-       7. UI HELPERS, TOASTS & THEME
+       7. UI HELPERS, TOASTS, TIMER & THEME
        ============================================================ */
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -1680,7 +1996,27 @@
       document.querySelectorAll(".discovery-card").forEach((el) => el.remove());
     }
 
-    // Shows a compact discovery popup at the top (non-obstructing), then minimizes it into the Solved Tray slot
+    function updateLiveTimerUI() {
+      const mode = appState.activeMode;
+      if (mode !== "duel" && mode !== "challenge") {
+        if (liveTimerInterval) {
+          clearInterval(liveTimerInterval);
+          liveTimerInterval = null;
+        }
+        return;
+      }
+      const board = getCurrentBoard();
+      if (!board) return;
+      const ms = board.status === "playing" ? Math.max(0, Date.now() - (board.startedAt || Date.now())) : board.elapsedMs;
+      mpTimerEl.textContent = formatMs(ms);
+    }
+
+    function startLiveTimer() {
+      if (liveTimerInterval) clearInterval(liveTimerInterval);
+      updateLiveTimerUI();
+      liveTimerInterval = setInterval(updateLiveTimerUI, 250);
+    }
+
     async function animateDiscoveryToSlot(category, slotIndex, boardRef, onDock) {
       if (dismissActiveDiscovery) {
         dismissActiveDiscovery();
@@ -1813,8 +2149,327 @@
     }
 
     /* ============================================================
-       8. RENDERING
+       8. PEERJS MULTIPLAYER ENGINE (LIVE CO-OP & LIVE DUEL)
        ============================================================ */
+    function mpSend(data) {
+      if (mp.conn && mp.conn.open) {
+        try { mp.conn.send(data); } catch {}
+      }
+    }
+
+    function resetMpLobbyUI() {
+      mpWaitingBox.classList.add("hidden");
+      btnMpCreateRoom.classList.remove("hidden");
+      mpJoinStatus.classList.add("hidden");
+    }
+
+    function teardownPeer(silent = false) {
+      if (mp.conn) {
+        try { mp.conn.close(); } catch {}
+        mp.conn = null;
+      }
+      if (mp.peer) {
+        try { mp.peer.destroy(); } catch {}
+        mp.peer = null;
+      }
+      mp.connected = false;
+      mp.role = null;
+      mp.roomId = null;
+      mp.partnerSelectedWords = [];
+      resetMpLobbyUI();
+      if (!silent) {
+        renderMpBar();
+      }
+    }
+
+    function generateRoomId() {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      let code = "svyazi-";
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function createMpRoom() {
+      if (typeof Peer === "undefined") {
+        showToast("Нет связи с сервером PeerJS");
+        return;
+      }
+      teardownPeer(true);
+      mp.role = "host";
+      mp.roomId = generateRoomId();
+
+      btnMpCreateRoom.classList.add("hidden");
+      mpWaitingBox.classList.remove("hidden");
+      mpWaitingText.textContent = "Создаём комнату...";
+
+      const peer = new Peer(mp.roomId);
+      mp.peer = peer;
+
+      peer.on("open", (id) => {
+        mp.roomId = id;
+        const baseUrl = window.location.href.split("#")[0];
+        const link = `${baseUrl}#room=${id}`;
+        mpRoomLinkInput.value = link;
+        mpWaitingText.textContent = "Комната готова — ждём напарника...";
+        copyTextToClipboard(link, "Ссылка на комнату скопирована!");
+      });
+
+      peer.on("connection", (conn) => {
+        if (mp.conn && mp.conn.open) {
+          conn.close();
+          return;
+        }
+        setupConnection(conn);
+      });
+
+      peer.on("error", () => {
+        showToast("Ошибка подключения — попробуй ещё раз");
+        teardownPeer(true);
+      });
+    }
+
+    function joinMpRoom(rawInput) {
+      if (typeof Peer === "undefined") {
+        showToast("Нет связи с сервером PeerJS");
+        return;
+      }
+      let targetId = rawInput.trim();
+      if (targetId.includes("#room=")) {
+        targetId = targetId.split("#room=")[1].trim();
+      }
+      if (!targetId) {
+        showToast("Вставь ссылку или код комнаты");
+        return;
+      }
+
+      teardownPeer(true);
+      mp.role = "guest";
+      mp.roomId = targetId;
+
+      mpJoinStatus.textContent = "Подключаемся к комнате...";
+      mpJoinStatus.classList.remove("hidden");
+
+      const peer = new Peer();
+      mp.peer = peer;
+
+      peer.on("open", () => {
+        const conn = peer.connect(targetId, { reliable: true });
+        setupConnection(conn);
+      });
+
+      peer.on("error", () => {
+        mpJoinStatus.textContent = "Комната не найдена или уже закрыта";
+        mpJoinStatus.classList.remove("hidden");
+        showToast("Не удалось подключиться");
+      });
+    }
+
+    function setupConnection(conn) {
+      mp.conn = conn;
+
+      conn.on("open", () => {
+        mp.connected = true;
+        mpModal.classList.add("hidden");
+        resetMpLobbyUI();
+        showToast("Напарник подключился!");
+        if (mp.role === "host") {
+          hostStartMpRound();
+        }
+      });
+
+      conn.on("data", (msg) => {
+        handleMpMessage(msg);
+      });
+
+      conn.on("close", () => {
+        mp.connected = false;
+        mp.partnerSelectedWords = [];
+        if (appState.activeMode === "coop" || appState.activeMode === "duel") {
+          showToast("Соединение с напарником прервано");
+          renderMpBar();
+          renderGrid();
+        }
+      });
+
+      conn.on("error", () => {
+        mp.connected = false;
+        renderMpBar();
+      });
+    }
+
+    function hostStartMpRound() {
+      const deckMode = mp.deck;
+      const maxMistakes = deckMode === "grandline" ? 3 : 4;
+      const cats = generateBoard({ mode: deckMode, excludeIds: new Set(stats.recentCatIds) });
+      trackUsedCategories(cats);
+      const board = createFreshBoardState(cats, maxMistakes);
+
+      mpSend({
+        type: "start_round",
+        format: mp.format,
+        deck: mp.deck,
+        categories: board.categories,
+        tiles: board.tiles,
+        maxMistakes
+      });
+
+      startLocalMpRound({
+        format: mp.format,
+        deck: mp.deck,
+        categories: board.categories,
+        tiles: board.tiles,
+        maxMistakes
+      });
+    }
+
+    async function startLocalMpRound({ format, deck, categories, tiles, maxMistakes }) {
+      clearActiveDiscoveries();
+      stopConfetti();
+      mp.format = format;
+      mp.deck = deck;
+      mp.partnerSelectedWords = [];
+      mp.partnerDuel = {
+        solvedColors: [],
+        mistakesLeft: maxMistakes,
+        maxMistakes,
+        status: "playing",
+        elapsedMs: 0,
+        attempts: 0
+      };
+
+      const board = createFreshBoardState(categories, maxMistakes, Math.random, tiles);
+      appState[format] = { board };
+      appState.activeMode = format;
+      renderAll();
+
+      if (format === "duel") {
+        isAnimating = true;
+        updateButtons();
+        countdownOverlay.classList.remove("hidden");
+        for (const num of ["3", "2", "1"]) {
+          countdownNumber.textContent = num;
+          countdownNumber.classList.remove("countdown-pop");
+          void countdownNumber.offsetWidth;
+          countdownNumber.classList.add("countdown-pop");
+          SFX.tick();
+          await sleep(750);
+        }
+        countdownOverlay.classList.add("hidden");
+        board.startedAt = Date.now();
+        isAnimating = false;
+        updateButtons();
+        startLiveTimer();
+      }
+    }
+
+    function sendDuelProgress() {
+      if (appState.activeMode !== "duel" || !mp.connected) return;
+      const board = getCurrentBoard();
+      const solvedColors = board.solvedCategoryIds.map((id) => board.categories.find((c) => c.id === id).color);
+      mpSend({
+        type: "duel_progress",
+        solvedColors,
+        mistakesLeft: board.mistakesLeft,
+        maxMistakes: board.maxMistakes,
+        status: board.status,
+        elapsedMs: board.elapsedMs,
+        attempts: board.history.length
+      });
+    }
+
+    function handleMpMessage(msg) {
+      if (!msg || typeof msg !== "object") return;
+
+      if (msg.type === "start_round") {
+        startLocalMpRound(msg);
+      } else if (msg.type === "request_new_round") {
+        if (mp.role === "host") {
+          hostStartMpRound();
+        }
+      } else if (msg.type === "coop_select") {
+        if (appState.activeMode !== "coop") return;
+        mp.partnerSelectedWords = Array.isArray(msg.words) ? msg.words : [];
+        updatePartnerSelectionHighlights();
+      } else if (msg.type === "coop_guess") {
+        if (appState.activeMode !== "coop") return;
+        if (Array.isArray(msg.words) && msg.words.length === 4) {
+          executeGuess(msg.words, true);
+        }
+      } else if (msg.type === "duel_progress") {
+        if (appState.activeMode !== "duel") return;
+        mp.partnerDuel = {
+          solvedColors: msg.solvedColors || [],
+          mistakesLeft: msg.mistakesLeft,
+          maxMistakes: msg.maxMistakes || 4,
+          status: msg.status || "playing",
+          elapsedMs: msg.elapsedMs || 0,
+          attempts: msg.attempts || 0
+        };
+        renderMpBar();
+        const myBoard = getCurrentBoard();
+        if (myBoard.status !== "playing") {
+          renderAll();
+        } else if (msg.status === "won") {
+          showToast(`Соперник финишировал за ${formatMs(msg.elapsedMs)}!`);
+        }
+      }
+    }
+
+    function updatePartnerSelectionHighlights() {
+      const pSet = new Set(mp.partnerSelectedWords);
+      gridContainer.querySelectorAll(".word-tile").forEach((btn) => {
+        btn.classList.toggle("partner-selected", appState.activeMode === "coop" && pSet.has(btn.dataset.word));
+      });
+    }
+
+    /* ============================================================
+       9. RENDERING
+       ============================================================ */
+    function renderMpBar() {
+      const mode = appState.activeMode;
+      if (mode !== "coop" && mode !== "duel" && mode !== "challenge") {
+        mpBar.classList.add("hidden");
+        return;
+      }
+
+      mpBar.classList.remove("hidden");
+
+      if (mode === "coop") {
+        mpDuelProgress.classList.add("hidden");
+        mpDuelProgress.classList.remove("flex");
+        mpTimerEl.classList.add("hidden");
+        mpStatusDot.style.backgroundColor = mp.connected ? "#a8d5ba" : "#d96b78";
+        mpStatusText.textContent = mp.connected ? "Вдвоём • Напарник онлайн" : "Вдвоём • Нет связи";
+      } else if (mode === "duel") {
+        mpDuelProgress.classList.remove("hidden");
+        mpDuelProgress.classList.add("flex");
+        mpTimerEl.classList.remove("hidden");
+        mpStatusDot.style.backgroundColor = mp.connected ? "#a8d5ba" : "#d96b78";
+        mpStatusText.textContent = mp.connected ? "Дуэль" : "Дуэль • Нет связи";
+
+        mpPartnerSlots.innerHTML = "";
+        for (let i = 0; i < 4; i++) {
+          const sq = document.createElement("span");
+          sq.className = "w-3.5 h-3.5 rounded-[4px] border border-black/10 transition-all";
+          if (i < mp.partnerDuel.solvedColors.length) {
+            sq.style.backgroundColor = mp.partnerDuel.solvedColors[i];
+          } else {
+            sq.style.backgroundColor = "transparent";
+            sq.style.border = "1.5px dashed var(--border-dashed)";
+          }
+          mpPartnerSlots.appendChild(sq);
+        }
+      } else if (mode === "challenge") {
+        mpDuelProgress.classList.add("hidden");
+        mpDuelProgress.classList.remove("flex");
+        mpTimerEl.classList.remove("hidden");
+        mpStatusDot.style.backgroundColor = "#a5c8e8";
+        mpStatusText.textContent = `Цель: ${formatMs(appState.challenge.targetMs)} • Ош.: ${appState.challenge.targetMistakes}`;
+      }
+    }
+
     function renderModeHeader() {
       const mode = appState.activeMode;
 
@@ -1856,6 +2511,12 @@
           modeSubtitle.textContent = `Гранд Лайн • Только One Piece • 3 ошибки • Побед: ${stats.grandlineWins}`;
         } else if (mode === "custom") {
           modeSubtitle.textContent = "Секретная доска • Собрано специально для тебя";
+        } else if (mode === "challenge") {
+          modeSubtitle.textContent = "Вызов • Побей время и точность соперника";
+        } else if (mode === "coop") {
+          modeSubtitle.textContent = mp.deck === "grandline" ? "Вдвоём • Гранд Лайн (One Piece)" : "Вдвоём • Совместная доска";
+        } else if (mode === "duel") {
+          modeSubtitle.textContent = mp.deck === "grandline" ? "Дуэль • Гранд Лайн • Кто быстрее?" : "Дуэль • Одна доска на двоих";
         }
       }
     }
@@ -1910,6 +2571,9 @@
         if (board.selectedWords.includes(tile.word)) {
           btn.classList.add("selected");
         }
+        if (appState.activeMode === "coop" && mp.partnerSelectedWords.includes(tile.word)) {
+          btn.classList.add("partner-selected");
+        }
 
         attachTilePointerHandlers(btn, tile.word, idx);
         gridContainer.appendChild(btn);
@@ -1954,8 +2618,16 @@
       const mode = appState.activeMode;
 
       renderModeHeader();
+      renderMpBar();
       renderSolvedTray();
       renderMistakes();
+
+      if (mode === "duel" || mode === "challenge") {
+        startLiveTimer();
+      } else if (liveTimerInterval) {
+        clearInterval(liveTimerInterval);
+        liveTimerInterval = null;
+      }
 
       if (board.status === "playing") {
         boardCompleteCard.classList.add("hidden");
@@ -1979,24 +2651,17 @@
         mistakesBar.classList.add("hidden");
         controlsBar.classList.add("hidden");
         boardCompleteCard.classList.add("hidden");
-        boardFailedCard.classList.remove("hidden");
-
-        if (mode === "campaign") {
-          failedDesc.textContent = "Проигрыш на любом этапе сбрасывает прохождение. Всё перемешается заново с 1-го этапа.";
-          btnRetryBoard.textContent = "Начать заново с 1-го этапа";
-        } else if (mode === "daily" || mode === "custom") {
-          failedDesc.textContent = "Эта доска — крепкий орешек! Плитки перемешаются для новой попытки.";
-          btnRetryBoard.textContent = "Начать заново";
-        } else {
-          failedDesc.textContent = "Попытки закончились. Тебя ждёт совершенно новая доска.";
-          btnRetryBoard.textContent = "Новая доска";
-        }
+        showBoardFailedCard(mode, board);
       }
     }
 
     function showBoardCompleteCard(mode, board) {
       renderMicroGrid(completeGrid, board.categories, board.history);
       completeCustomNote.classList.add("hidden");
+      completeCompareBox.classList.add("hidden");
+      btnCompleteChallenge.classList.add("hidden");
+
+      const myMistakes = board.maxMistakes - board.mistakesLeft;
 
       if (mode === "campaign") {
         const idx = appState.campaign.stageIdx;
@@ -2007,25 +2672,28 @@
         btnCompletePrimary.textContent = idx === 3 ? "Открыть финал" : "К следующему этапу →";
       } else if (mode === "daily") {
         completeTitle.textContent = "Игра дня пройдена!";
-        completeDesc.textContent = `Серия дней: ${stats.dailyStreak}. Возвращайся завтра за новой доской!`;
+        completeDesc.textContent = `Время: ${formatMs(board.elapsedMs)} • Серия дней: ${stats.dailyStreak}`;
+        btnCompleteChallenge.classList.remove("hidden");
         btnCompleteSecondary.classList.remove("hidden");
         btnCompleteSecondary.textContent = "Скопировать";
         btnCompletePrimary.textContent = "В Бесконечный →";
       } else if (mode === "infinite") {
         completeTitle.textContent = "Доска собрана!";
-        completeDesc.textContent = `Текущая серия: ${stats.infiniteStreak} • Рекорд: ${stats.infiniteBest}`;
+        completeDesc.textContent = `Время: ${formatMs(board.elapsedMs)} • Серия: ${stats.infiniteStreak} (Рекорд: ${stats.infiniteBest})`;
+        btnCompleteChallenge.classList.remove("hidden");
         btnCompleteSecondary.classList.remove("hidden");
         btnCompleteSecondary.textContent = "Скопировать";
         btnCompletePrimary.textContent = "Следующая доска →";
       } else if (mode === "grandline") {
         completeTitle.textContent = "Остров Гранд Лайна взят!";
-        completeDesc.textContent = `Всего побед на Гранд Лайне: ${stats.grandlineWins}`;
+        completeDesc.textContent = `Время: ${formatMs(board.elapsedMs)} • Побед на Гранд Лайне: ${stats.grandlineWins}`;
+        btnCompleteChallenge.classList.remove("hidden");
         btnCompleteSecondary.classList.remove("hidden");
         btnCompleteSecondary.textContent = "Скопировать";
         btnCompletePrimary.textContent = "Следующий остров →";
       } else if (mode === "custom") {
         completeTitle.textContent = "Секретная доска пройдена!";
-        completeDesc.textContent = `Попыток: ${board.history.length} • Ошибок: ${board.maxMistakes - board.mistakesLeft}`;
+        completeDesc.textContent = `Время: ${formatMs(board.elapsedMs)} • Ошибок: ${myMistakes}`;
         if (appState.custom.note) {
           completeCustomNoteText.textContent = appState.custom.note;
           completeCustomNote.classList.remove("hidden");
@@ -2033,13 +2701,121 @@
         btnCompleteSecondary.classList.remove("hidden");
         btnCompleteSecondary.textContent = "Скопировать";
         btnCompletePrimary.textContent = "В Кампанию →";
+      } else if (mode === "challenge") {
+        const targetMs = appState.challenge.targetMs;
+        const targetMistakes = appState.challenge.targetMistakes;
+        const beatTime = board.elapsedMs < targetMs;
+        const sameTime = Math.floor(board.elapsedMs / 1000) === Math.floor(targetMs / 1000);
+        const wonChallenge = beatTime || (sameTime && myMistakes < targetMistakes);
+
+        completeTitle.textContent = wonChallenge ? "Вызов принят и побит!" : "Доска пройдена!";
+        completeDesc.textContent = wonChallenge
+          ? "Ты справилась быстрее соперника."
+          : "Соперник в этот раз оказался чуть быстрее.";
+
+        completeCompareBox.classList.remove("hidden");
+        compareMeTime.textContent = formatMs(board.elapsedMs);
+        compareMeMeta.textContent = `Ошибок: ${myMistakes} • Попыток: ${board.history.length}`;
+        compareThemTime.textContent = formatMs(targetMs);
+        compareThemMeta.textContent = `Ошибок: ${targetMistakes} • Попыток: ${appState.challenge.targetAttempts}`;
+
+        btnCompleteSecondary.classList.remove("hidden");
+        btnCompleteSecondary.textContent = "Скопировать";
+        btnCompletePrimary.textContent = "В Кампанию →";
+      } else if (mode === "coop") {
+        completeTitle.textContent = "Собрано вдвоём!";
+        completeDesc.textContent = `Отличная командная работа! Попыток: ${board.history.length} • Ошибок: ${myMistakes}`;
+        btnCompleteSecondary.classList.remove("hidden");
+        btnCompleteSecondary.textContent = "Скопировать";
+        btnCompletePrimary.textContent = "Ещё одна доска →";
+      } else if (mode === "duel") {
+        const p = mp.partnerDuel;
+        completeCompareBox.classList.remove("hidden");
+        compareMeTime.textContent = formatMs(board.elapsedMs);
+        compareMeMeta.textContent = `Ошибок: ${myMistakes}`;
+
+        if (p.status === "playing") {
+          completeTitle.textContent = "Финиш! Ждём соперника...";
+          completeDesc.textContent = "Ты уже справилась — ждём результат второй стороны.";
+          compareThemTime.textContent = "В игре...";
+          compareThemMeta.textContent = `Найдено групп: ${p.solvedColors.length} из 4`;
+        } else if (p.status === "lost") {
+          completeTitle.textContent = "Победа в дуэли!";
+          completeDesc.textContent = "У соперника закончились попытки.";
+          compareThemTime.textContent = "Выбыл";
+          compareThemMeta.textContent = `Найдено групп: ${p.solvedColors.length} из 4`;
+        } else {
+          const iWon = board.elapsedMs < p.elapsedMs;
+          const tie = Math.floor(board.elapsedMs / 1000) === Math.floor(p.elapsedMs / 1000);
+          completeTitle.textContent = tie ? "Ничья!" : (iWon ? "Победа в дуэли!" : "Победа соперника");
+          completeDesc.textContent = tie
+            ? "Финишировали секунда в секунду!"
+            : (iWon ? "Ты собрала все связи быстрее!" : "В следующий раз точно обгонишь.");
+          compareThemTime.textContent = formatMs(p.elapsedMs);
+          compareThemMeta.textContent = `Ошибок: ${(p.maxMistakes || 4) - p.mistakesLeft}`;
+        }
+
+        btnCompleteSecondary.classList.remove("hidden");
+        btnCompleteSecondary.textContent = "Скопировать";
+        btnCompletePrimary.textContent = "Реванш →";
       }
 
       boardCompleteCard.classList.remove("hidden");
     }
 
+    function showBoardFailedCard(mode, board) {
+      failedCompareBox.classList.add("hidden");
+      failedTitle.textContent = "Попытки закончились";
+
+      if (mode === "campaign") {
+        failedDesc.textContent = "Проигрыш на любом этапе сбрасывает прохождение. Всё перемешается заново с 1-го этапа.";
+        btnRetryBoard.textContent = "Начать заново с 1-го этапа";
+      } else if (mode === "daily" || mode === "custom") {
+        failedDesc.textContent = "Эта доска — крепкий орешек! Плитки перемешаются для новой попытки.";
+        btnRetryBoard.textContent = "Начать заново";
+      } else if (mode === "challenge") {
+        failedDesc.textContent = "Попробуй ещё раз побить результат соперника.";
+        failedCompareBox.classList.remove("hidden");
+        fcompareMeTime.textContent = "Не пройдено";
+        fcompareMeMeta.textContent = `Найдено групп: ${board.solvedCategoryIds.length} из 4`;
+        fcompareThemTime.textContent = formatMs(appState.challenge.targetMs);
+        fcompareThemMeta.textContent = `Ошибок: ${appState.challenge.targetMistakes}`;
+        btnRetryBoard.textContent = "Попробовать снова";
+      } else if (mode === "coop") {
+        failedDesc.textContent = "Общие жизни закончились. Можно сразу запустить новую доску вдвоём.";
+        btnRetryBoard.textContent = "Новая доска вдвоём";
+      } else if (mode === "duel") {
+        const p = mp.partnerDuel;
+        failedCompareBox.classList.remove("hidden");
+        fcompareMeTime.textContent = "Выбыл";
+        fcompareMeMeta.textContent = `Найдено групп: ${board.solvedCategoryIds.length} из 4`;
+
+        if (p.status === "won") {
+          failedTitle.textContent = "Победа соперника";
+          failedDesc.textContent = "Соперник успешно завершил доску.";
+          fcompareThemTime.textContent = formatMs(p.elapsedMs);
+          fcompareThemMeta.textContent = `Ошибок: ${(p.maxMistakes || 4) - p.mistakesLeft}`;
+        } else if (p.status === "lost") {
+          failedTitle.textContent = "Оба выбыли!";
+          failedDesc.textContent = "Доска оказалась слишком коварной для обоих.";
+          fcompareThemTime.textContent = "Выбыл";
+          fcompareThemMeta.textContent = `Найдено групп: ${p.solvedColors.length} из 4`;
+        } else {
+          failedDesc.textContent = "Ждём, справится ли соперник...";
+          fcompareThemTime.textContent = "В игре...";
+          fcompareThemMeta.textContent = `Найдено групп: ${p.solvedColors.length} из 4`;
+        }
+        btnRetryBoard.textContent = "Реванш";
+      } else {
+        failedDesc.textContent = "Попытки закончились. Тебя ждёт совершенно новая доска.";
+        btnRetryBoard.textContent = "Новая доска";
+      }
+
+      boardFailedCard.classList.remove("hidden");
+    }
+
     /* ============================================================
-       9. POINTER DRAG-TO-REORDER + TAP-TO-SELECT
+       10. POINTER DRAG-TO-REORDER + TAP-TO-SELECT
        ============================================================ */
     let dragState = null;
 
@@ -2151,12 +2927,16 @@
         btn.classList.toggle("selected", board.selectedWords.includes(btn.dataset.word));
       });
 
+      if (appState.activeMode === "coop" && mp.connected) {
+        mpSend({ type: "coop_select", words: board.selectedWords });
+      }
+
       updateButtons();
       saveState();
     }
 
     /* ============================================================
-       10. GAMEPLAY LOGIC (SUBMIT, SHUFFLE, DESELECT)
+       11. GAMEPLAY LOGIC (SUBMIT, SHUFFLE, DESELECT)
        ============================================================ */
     function handleShuffle() {
       const board = getCurrentBoard();
@@ -2173,6 +2953,9 @@
       board.selectedWords = [];
       SFX.deselect();
       gridContainer.querySelectorAll(".word-tile").forEach((b) => b.classList.remove("selected"));
+      if (appState.activeMode === "coop" && mp.connected) {
+        mpSend({ type: "coop_select", words: [] });
+      }
       updateButtons();
       saveState();
     }
@@ -2180,9 +2963,28 @@
     async function handleSubmit() {
       const board = getCurrentBoard();
       if (isAnimating || board.status !== "playing" || board.selectedWords.length !== 4) return;
+      const guessWords = [...board.selectedWords];
 
-      const guessKey = [...board.selectedWords].sort().join("|");
-      const selectedEls = Array.from(gridContainer.querySelectorAll(".word-tile.selected"));
+      if (appState.activeMode === "coop" && mp.connected) {
+        mpSend({ type: "coop_guess", words: guessWords });
+      }
+      await executeGuess(guessWords, false);
+    }
+
+    async function executeGuess(guessWords, fromRemote = false) {
+      const board = getCurrentBoard();
+      if (board.status !== "playing" || guessWords.length !== 4) return;
+      if (isAnimating && !fromRemote) return;
+
+      // Ensure all 4 words are still on the board
+      const selectedTiles = guessWords.map((w) => board.tiles.find((t) => t.word === w)).filter(Boolean);
+      if (selectedTiles.length !== 4) return;
+
+      const guessKey = [...guessWords].sort().join("|");
+      const guessSet = new Set(guessWords);
+      const selectedEls = Array.from(gridContainer.querySelectorAll(".word-tile")).filter((el) =>
+        guessSet.has(el.dataset.word)
+      );
 
       if (board.previousGuessKeys.includes(guessKey)) {
         SFX.duplicate();
@@ -2207,7 +3009,6 @@
       });
 
       board.previousGuessKeys.push(guessKey);
-      const selectedTiles = board.selectedWords.map((w) => board.tiles.find((t) => t.word === w));
       const catCounts = {};
       selectedTiles.forEach((t) => {
         catCounts[t.categoryId] = (catCounts[t.categoryId] || 0) + 1;
@@ -2233,17 +3034,25 @@
         board.solvedCategoryIds.push(catIdNum);
         pendingDockIds.add(catIdNum);
         board.tiles = board.tiles.filter((t) => t.categoryId !== catIdNum);
-        board.selectedWords = [];
+        board.selectedWords = board.selectedWords.filter((w) => !guessSet.has(w));
+        if (appState.activeMode === "coop") {
+          mp.partnerSelectedWords = mp.partnerSelectedWords.filter((w) => !guessSet.has(w));
+        }
         renderGrid();
         saveState();
 
         const isFinalGroup = board.solvedCategoryIds.length === 4;
+        if (appState.activeMode === "duel" && !isFinalGroup) {
+          sendDuelProgress();
+        }
+
         const discoveryPromise = animateDiscoveryToSlot(category, targetSlotIndex, board, () => {
           renderSolvedTray(catIdNum);
           SFX.select();
         });
 
         if (isFinalGroup) {
+          board.elapsedMs = Math.max(0, Date.now() - (board.startedAt || Date.now()));
           await discoveryPromise;
           board.status = "won";
           isAnimating = false;
@@ -2267,15 +3076,23 @@
         selectedEls.forEach((el) => el.classList.remove("tile-shake"));
 
         if (board.mistakesLeft === 0) {
+          board.elapsedMs = Math.max(0, Date.now() - (board.startedAt || Date.now()));
           board.status = "lost";
           if (appState.activeMode === "infinite") {
             stats.infiniteStreak = 0;
             saveStats();
           }
+          if (appState.activeMode === "duel") {
+            sendDuelProgress();
+          }
           isAnimating = false;
           saveState();
           renderAll();
           return;
+        }
+
+        if (appState.activeMode === "duel") {
+          sendDuelProgress();
         }
 
         isAnimating = false;
@@ -2326,7 +3143,10 @@
       } else if (mode === "grandline") {
         stats.grandlineWins += 1;
         startConfetti();
-      } else if (mode === "custom") {
+      } else if (mode === "duel") {
+        sendDuelProgress();
+        startConfetti();
+      } else {
         startConfetti();
       }
 
@@ -2336,10 +3156,10 @@
     }
 
     /* ============================================================
-       11. MODE ACTIONS, CUSTOM BUILDER, MODALS & SHARE
+       12. MODE ACTIONS, BUILDER, CHALLENGE, MODALS & SHARE
        ============================================================ */
-    function clearHashIfCustom() {
-      if (window.location.hash.startsWith("#board=")) {
+    function clearUrlHash() {
+      if (window.location.hash) {
         try {
           history.replaceState(null, "", window.location.pathname + window.location.search);
         } catch {}
@@ -2350,7 +3170,10 @@
       if (isAnimating) return;
       clearActiveDiscoveries();
       stopConfetti();
-      if (mode !== "custom") clearHashIfCustom();
+      if (mode !== "coop" && mode !== "duel" && (mp.peer || mp.conn)) {
+        teardownPeer(true);
+      }
+      if (!EPHEMERAL_MODES.has(mode)) clearUrlHash();
       appState.activeMode = mode;
       ensureModeReady(mode);
       saveState();
@@ -2368,17 +3191,64 @@
       renderAll();
     }
 
-    function checkUrlHashForBoard() {
+    function loadChallengeFromDecoded(decoded) {
+      clearActiveDiscoveries();
+      stopConfetti();
+      appState.challenge = {
+        targetMs: decoded.targetMs,
+        targetMistakes: decoded.targetMistakes,
+        targetAttempts: decoded.targetAttempts,
+        board: createFreshBoardState(decoded.categories, decoded.maxMistakes)
+      };
+      appState.activeMode = "challenge";
+      renderAll();
+    }
+
+    function checkUrlHash() {
       const hash = window.location.hash || "";
-      if (!hash.startsWith("#board=")) return false;
-      const encoded = hash.slice("#board=".length).trim();
-      const decoded = decodeBoardPayload(encoded);
-      if (!decoded) {
-        showToast("Ссылка на доску повреждена");
-        return false;
+      if (hash.startsWith("#board=")) {
+        const decoded = decodeBoardPayload(hash.slice("#board=".length).trim());
+        if (!decoded) {
+          showToast("Ссылка на доску повреждена");
+          return false;
+        }
+        loadCustomBoardFromDecoded(decoded);
+        return true;
       }
-      loadCustomBoardFromDecoded(decoded);
-      return true;
+      if (hash.startsWith("#challenge=")) {
+        const decoded = decodeChallengePayload(hash.slice("#challenge=".length).trim());
+        if (!decoded) {
+          showToast("Ссылка на вызов повреждена");
+          return false;
+        }
+        loadChallengeFromDecoded(decoded);
+        return true;
+      }
+      if (hash.startsWith("#room=")) {
+        const roomId = hash.slice("#room=".length).trim();
+        if (roomId) {
+          openMpModal("join");
+          mpJoinInput.value = roomId;
+          joinMpRoom(roomId);
+          return false;
+        }
+      }
+      return false;
+    }
+
+    function createChallengeLinkFromCurrentBoard() {
+      const board = getCurrentBoard();
+      const payload = {
+        g: board.categories.map((c) => ({ t: c.title, w: c.words })),
+        m: board.maxMistakes,
+        t: board.elapsedMs || 0,
+        e: board.maxMistakes - board.mistakesLeft,
+        a: board.history.length
+      };
+      const encoded = encodePayload(payload);
+      const baseUrl = window.location.href.split("#")[0];
+      const url = `${baseUrl}#challenge=${encoded}`;
+      copyTextToClipboard(url, "Ссылка на вызов скопирована!");
     }
 
     function loadNextBoard(mode) {
@@ -2409,9 +3279,32 @@
         const board = getCurrentBoard();
         appState.custom.board = createFreshBoardState(board.categories, board.maxMistakes);
         renderAll();
+      } else if (mode === "challenge") {
+        const board = getCurrentBoard();
+        appState.challenge.board = createFreshBoardState(board.categories, board.maxMistakes);
+        renderAll();
+      } else if (mode === "coop" || mode === "duel") {
+        if (!mp.connected) {
+          showToast("Нет соединения с напарником");
+          return;
+        }
+        if (mp.role === "host") {
+          hostStartMpRound();
+        } else {
+          mpSend({ type: "request_new_round" });
+          showToast("Запрашиваем новую доску...");
+        }
       } else {
         loadNextBoard(mode);
       }
+    }
+
+    function openMpModal(tab = "create") {
+      mpTabCreate.classList.toggle("active", tab === "create");
+      mpTabJoin.classList.toggle("active", tab === "join");
+      mpPanelCreate.classList.toggle("hidden", tab !== "create");
+      mpPanelJoin.classList.toggle("hidden", tab !== "join");
+      mpModal.classList.remove("hidden");
     }
 
     function openBuilderModal() {
@@ -2457,7 +3350,7 @@
       const note = builderNoteInput.value.trim();
       if (note) payload.n = note;
 
-      const encoded = encodeBoardPayload(payload);
+      const encoded = encodePayload(payload);
       const baseUrl = window.location.href.split("#")[0];
       const fullUrl = `${baseUrl}#board=${encoded}`;
 
@@ -2521,12 +3414,16 @@
       const board = getCurrentBoard();
       const attempts = board.history.length;
       const mistakes = board.maxMistakes - board.mistakesLeft;
+      const timeStr = board.elapsedMs ? ` • Время: ${formatMs(board.elapsedMs)}` : "";
       const header =
         mode === "daily" ? `Связи — Игра дня (${formatTodayRu()})` :
         mode === "grandline" ? `Связи — Гранд Лайн` :
         mode === "custom" ? `Связи — Секретная доска` :
+        mode === "challenge" ? `Связи — Вызов` :
+        mode === "coop" ? `Связи — Вдвоём` :
+        mode === "duel" ? `Связи — Дуэль` :
         `Связи — Бесконечный (Серия: ${stats.infiniteStreak})`;
-      copyTextToClipboard(`${header}\nПопыток: ${attempts} • Ошибок: ${mistakes}`);
+      copyTextToClipboard(`${header}\nПопыток: ${attempts} • Ошибок: ${mistakes}${timeStr}`);
     }
 
     function copyCampaignResults() {
@@ -2538,7 +3435,7 @@
     }
 
     /* ============================================================
-       12. PASTEL CONFETTI ENGINE
+       13. PASTEL CONFETTI ENGINE
        ============================================================ */
     let confettiParticles = [];
     let confettiAnimId = null;
@@ -2612,7 +3509,7 @@
     }
 
     /* ============================================================
-       13. EVENT LISTENERS & BOOTSTRAP
+       14. EVENT LISTENERS & BOOTSTRAP
        ============================================================ */
     btnOpenMenu.addEventListener("click", () => {
       renderModeHeader();
@@ -2631,6 +3528,11 @@
       });
     });
 
+    btnMenuMultiplayer.addEventListener("click", () => {
+      menuModal.classList.add("hidden");
+      openMpModal("create");
+    });
+
     btnMenuBuilder.addEventListener("click", () => {
       menuModal.classList.add("hidden");
       openBuilderModal();
@@ -2641,6 +3543,48 @@
       openStatsModal();
     });
 
+    // Multiplayer Lobby Modal listeners
+    btnCloseMp.addEventListener("click", () => mpModal.classList.add("hidden"));
+    mpModal.addEventListener("click", (e) => {
+      if (e.target === mpModal) mpModal.classList.add("hidden");
+    });
+
+    mpTabCreate.addEventListener("click", () => openMpModal("create"));
+    mpTabJoin.addEventListener("click", () => openMpModal("join"));
+
+    mpFormatBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mp.format = btn.dataset.mpFormat;
+        mpFormatBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        mpFormatHint.textContent =
+          mp.format === "coop"
+            ? "Общая доска и жизни. Выборы напарника подсвечиваются тонкой рамкой в реальном времени."
+            : "Одинаковая доска и старт по отсчёту 3-2-1. Виден только прогресс соперника по 4 группам.";
+      });
+    });
+
+    mpDeckBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mp.deck = btn.dataset.mpDeck;
+        mpDeckBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    btnMpCreateRoom.addEventListener("click", createMpRoom);
+    btnMpCopyLink.addEventListener("click", () => {
+      if (mpRoomLinkInput.value) {
+        copyTextToClipboard(mpRoomLinkInput.value, "Ссылка на комнату скопирована!");
+      }
+    });
+    btnMpCancelRoom.addEventListener("click", () => teardownPeer(true));
+    btnMpJoinRoom.addEventListener("click", () => joinMpRoom(mpJoinInput.value));
+
+    btnMpLeave.addEventListener("click", () => {
+      teardownPeer(true);
+      switchMode("campaign");
+    });
+
+    // Builder Modal listeners
     btnCloseBuilder.addEventListener("click", () => builderModal.classList.add("hidden"));
     builderModal.addEventListener("click", (e) => {
       if (e.target === builderModal) builderModal.classList.add("hidden");
@@ -2653,11 +3597,14 @@
       loadCustomBoardFromDecoded(lastGeneratedCustomPayload);
     });
 
+    // Game controls
     btnShuffle.addEventListener("click", handleShuffle);
     btnDeselect.addEventListener("click", handleDeselect);
     btnSubmit.addEventListener("click", handleSubmit);
-
     btnRetryBoard.addEventListener("click", retryCurrentBoard);
+
+    btnCompleteChallenge.addEventListener("click", createChallengeLinkFromCurrentBoard);
+    btnCompleteSecondary.addEventListener("click", copySingleBoardResult);
 
     btnCompletePrimary.addEventListener("click", () => {
       const mode = appState.activeMode;
@@ -2673,14 +3620,14 @@
         }
       } else if (mode === "daily") {
         switchMode("infinite");
-      } else if (mode === "custom") {
+      } else if (mode === "custom" || mode === "challenge") {
         switchMode("campaign");
+      } else if (mode === "coop" || mode === "duel") {
+        retryCurrentBoard();
       } else {
         loadNextBoard(mode);
       }
     });
-
-    btnCompleteSecondary.addEventListener("click", copySingleBoardResult);
 
     btnCopyAll.addEventListener("click", copyCampaignResults);
     btnRestartAll.addEventListener("click", () => {
@@ -2731,15 +3678,15 @@
     });
 
     window.addEventListener("resize", resizeConfettiCanvas);
-    window.addEventListener("hashchange", checkUrlHashForBoard);
+    window.addEventListener("hashchange", checkUrlHash);
 
     window.addEventListener("load", () => {
       loadStorage();
       applyTheme();
       applySoundIcon();
       resizeConfettiCanvas();
-      const loadedCustom = checkUrlHashForBoard();
-      if (!loadedCustom) {
+      const loadedFromHash = checkUrlHash();
+      if (!loadedFromHash) {
         ensureModeReady(appState.activeMode);
         renderAll();
       }
