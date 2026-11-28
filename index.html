@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Связи — 4 этапа</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #faf7f2;
+      --surface: #ffffff;
+      --tile-bg: #f1ece4;
+      --tile-hover: #e7e0d5;
+      --tile-selected: #4a4640;
+      --text-main: #24211e;
+      --text-muted: #766f66;
+      --border-soft: #e6dfd5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .font-handwritten {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Tactile word tiles */
+    .word-tile {
+      background-color: var(--tile-bg);
+      color: var(--text-main);
+      border-radius: 12px;
+      border: 1px solid rgba(36, 33, 30, 0.05);
+      box-shadow: 0 1px 2px rgba(36, 33, 30, 0.05);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.015em;
+      user-select: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 4px;
+      aspect-ratio: 1.15 / 1;
+      min-height: 64px;
+      font-size: clamp(0.64rem, 2.5vw, 0.9rem);
+      line-height: 1.15;
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease, box-shadow 0.14s ease;
+      word-break: break-word;
+      hyphens: auto;
+    }
+
+    @media (min-width: 640px) {
+      .word-tile {
+        aspect-ratio: 1.42 / 1;
+        min-height: 76px;
+        font-size: 0.88rem;
+        padding: 8px 6px;
+      }
+    }
+
+    .word-tile:hover:not(.selected):not(:disabled) {
+      background-color: var(--tile-hover);
+      box-shadow: 0 2px 5px rgba(36, 33, 30, 0.08);
+    }
+
+    .word-tile:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .word-tile.selected {
+      background-color: var(--tile-selected);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(74, 70, 64, 0.25);
+    }
+
+    /* Sequential hop animation when checking */
+    @keyframes tileHop {
+      0%   { transform: translateY(0); }
+      40%  { transform: translateY(-9px); }
+      100% { transform: translateY(0); }
+    }
+
+    .tile-hop {
+      animation: tileHop 0.32s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+    }
+
+    /* Smooth exit animation for solved tiles */
+    @keyframes tileSolveOut {
+      0%   { opacity: 1; transform: scale(1); }
+      40%  { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 0; transform: scale(0.65) translateY(-10px); }
+    }
+
+    .tile-solve-out {
+      animation: tileSolveOut 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+
+    /* Horizontal shake animation on wrong guess */
+    @keyframes tileShake {
+      0%, 100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+
+    .tile-shake {
+      animation: tileShake 0.4s ease-in-out;
+    }
+
+    /* Solved Tray Pill Slot */
+    .tray-slot {
+      height: 30px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .tray-slot.empty {
+      border: 1.5px dashed #dcd4c8;
+      background-color: rgba(255, 255, 255, 0.45);
+      color: #b5aca0;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .tray-slot.filled {
+      border: 1px solid rgba(36, 33, 30, 0.08);
+      color: #24211e;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(36, 33, 30, 0.07);
+    }
+
+    .tray-slot.filled:hover {
+      filter: brightness(0.96);
+      transform: translateY(-1px);
+    }
+
+    .tray-slot.filled:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes pillDock {
+      0%   { opacity: 0; transform: scale(0.85); }
+      65%  { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .pill-dock {
+      animation: pillDock 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Mistake dots */
+    .mistake-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background-color: #4a4640;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .mistake-dot.lost {
+      transform: scale(0);
+      opacity: 0;
+    }
+
+    /* Toast / Floating Solved Banner */
+    @keyframes floatToastIn {
+      0%   { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    .toast-visible {
+      animation: floatToastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Modal & Card transitions */
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes cardPopIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-backdrop {
+      animation: modalFadeIn 0.2s ease-out forwards;
+    }
+
+    .modal-card {
+      animation: cardPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Action buttons */
+    .nyt-btn {
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 10px 18px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .nyt-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .nyt-btn-outline {
+      border: 1.5px solid #24211e;
+      background-color: transparent;
+      color: #24211e;
+    }
+
+    .nyt-btn-outline:hover:not(:disabled) {
+      background-color: rgba(36, 33, 30, 0.06);
+    }
+
+    .nyt-btn-outline:disabled {
+      border-color: #d4cdc2;
+      color: #b2aba0;
+      cursor: not-allowed;
+    }
+
+    .nyt-btn-solid {
+      border: 1.5px solid #24211e;
+      background-color: #24211e;
+      color: #ffffff;
+    }
+
+    .nyt-btn-solid:hover:not(:disabled) {
+      background-color: #3d3934;
+      border-color: #3d3934;
+    }
+
+    .nyt-btn-solid:disabled {
+      background-color: transparent;
+      border-color: #d4cdc2;
+      color: #b2aba0;
+      cursor: not-allowed;
+    }
+
+    /* Confetti & Sparkle canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <!-- Pastel Confetti & Sparkles Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- General Toast Notification (errors / one-away / copy) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed top-4 left-1/2 z-50 bg-[#24211e] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap cursor-pointer"
+  ></div>
+
+  <!-- Floating Solved Category Overlay (auto-dismisses in ~2.2s or on tap) -->
+  <div
+    id="solved-toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed top-4 left-1/2 z-50 px-5 py-2.5 rounded-2xl shadow-xl border border-black/10 text-center cursor-pointer max-w-[90vw]"
+  >
+    <div class="text-[10px] uppercase tracking-widest font-bold opacity-70">Найдено!</div>
+    <div id="solved-toast-title" class="text-sm sm:text-base font-extrabold text-[#24211e] leading-tight mt-0.5"></div>
+  </div>
+
+  <!-- Main App Shell -->
+  <main class="w-full max-w-[560px] mx-auto px-3 sm:px-5 pt-4 pb-8 flex-1 flex flex-col">
+    <!-- Top Header -->
+    <header class="relative text-center mb-3.5">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#24211e]">
+        Связи
+      </h1>
+      <button
+        id="btn-open-help"
+        type="button"
+        aria-label="Как играть"
+        title="Как играть"
+        class="absolute right-0 top-0.5 w-8 h-8 rounded-full border border-[#dcd4c8] bg-white/80 hover:bg-[#efeae1] text-[#5c564e] font-bold text-sm flex items-center justify-center transition-colors cursor-pointer"
+      >
+        ?
+      </button>
+      <!-- 4-Stage Stepper -->
+      <nav aria-label="Этапы игры" class="mt-2.5 flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap">
+        <div id="step-0" class="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all"></div>
+        <span class="w-2 sm:w-2.5 h-[1.5px] bg-[#dcd4c8] rounded-full"></span>
+        <div id="step-1" class="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all"></div>
+        <span class="w-2 sm:w-2.5 h-[1.5px] bg-[#dcd4c8] rounded-full"></span>
+        <div id="step-2" class="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all"></div>
+        <span class="w-2 sm:w-2.5 h-[1.5px] bg-[#dcd4c8] rounded-full"></span>
+        <div id="step-3" class="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all"></div>
+      </nav>
+
+      <!-- Current Stage Subtitle -->
+      <p id="stage-subtitle" class="mt-2 text-xs sm:text-sm font-medium text-[#766f66]">
+        Этап 1: Разогрев
+      </p>
+    </header>
+
+    <!-- Compact Solved Tray (2x2 micro-chip bar, max ~68px height, NO vertical stacking) -->
+    <section
+      id="solved-tray-section"
+      aria-label="Найденные группы"
+      class="w-full mb-3"
+    >
+      <div id="solved-tray" class="grid grid-cols-2 gap-1.5 w-full">
+        <!-- 4 compact pill slots rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Dynamic Game Board Area -->
+    <section id="board-section" aria-label="Игровое поле" class="w-full">
+      <!-- Remaining Unsolved Tiles (4x4 -> 3x4 -> 2x4 -> 1x4) -->
+      <div id="grid-container" class="grid grid-cols-4 gap-2"></div>
+
+      <!-- Compact Stage Complete Card (replaces grid when all 4 groups are solved) -->
+      <div
+        id="stage-complete-card"
+        class="hidden modal-card w-full bg-white border border-[#e6dfd5] rounded-2xl shadow-sm p-6 text-center mt-2"
+      >
+        <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#f3d58d]/40 text-xl mb-2.5">
+          ✨
+        </div>
+        <h2 id="stage-complete-title" class="text-xl font-extrabold text-[#24211e]">
+          Этап пройден!
+        </h2>
+        <p id="stage-complete-desc" class="mt-1 text-sm text-[#766f66]">
+          Отличная разминка. Готова к следующему?
+        </p>
+        <div id="stage-complete-emoji" class="mt-3.5 inline-flex flex-col items-center gap-1 select-none"></div>
+        <div class="mt-5 flex items-center justify-center">
+          <button id="btn-next-stage" type="button" class="nyt-btn nyt-btn-solid px-6">
+            К следующему этапу →
+          </button>
+        </div>
+      </div>
+
+      <!-- Out of Mistakes Card (replaces controls if 0 mistakes left) -->
+      <div
+        id="stage-failed-card"
+        class="hidden modal-card w-full bg-white border border-[#e6dfd5] rounded-2xl shadow-sm p-5 text-center mt-3"
+      >
+        <h2 class="text-lg font-extrabold text-[#24211e]">
+          Попытки закончились
+        </h2>
+        <p class="mt-1 text-xs sm:text-sm text-[#766f66]">
+          Этот этап был с подвохом! Соберись с мыслями и попробуй ещё раз — дальше без победы не пройти.
+        </p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <button id="btn-retry-stage" type="button" class="nyt-btn nyt-btn-solid px-6">
+            Попробовать снова
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mistakes Counter -->
+    <div id="mistakes-bar" class="mt-5 flex items-center justify-center gap-2.5 text-xs sm:text-sm text-[#24211e]">
+      <span class="font-medium text-[#766f66]">Осталось ошибок:</span>
+      <div id="mistakes-dots" class="flex items-center gap-2" aria-label="Оставшиеся попытки">
+        <span class="mistake-dot"></span>
+        <span class="mistake-dot"></span>
+        <span class="mistake-dot"></span>
+        <span class="mistake-dot"></span>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div id="controls-bar" class="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+      <button id="btn-shuffle" type="button" class="nyt-btn nyt-btn-outline">
+        Перемешать
+      </button>
+      <button id="btn-deselect" type="button" class="nyt-btn nyt-btn-outline" disabled>
+        Сбросить
+      </button>
+      <button id="btn-submit" type="button" class="nyt-btn nyt-btn-solid" disabled>
+        Проверить
+      </button>
+    </div>
+  </main>
+
+  <!-- Intro / How to Play Modal -->
+  <div
+    id="intro-modal"
+    class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[3px] flex items-center justify-center p-4 modal-backdrop overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="intro-title"
+  >
+    <div class="modal-card relative w-full max-w-[420px] bg-[#faf7f2] border border-[#e6dfd5] rounded-3xl shadow-2xl p-6 sm:p-7 text-center my-auto">
+      <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#f1ece4] text-xl mb-2">
+        ✨
+      </div>
+      <h2 id="intro-title" class="text-2xl font-extrabold text-[#24211e] tracking-tight">
+        Как играть в «Связи»
+      </h2>
+      <p class="mt-1 text-xs sm:text-sm text-[#766f66]">
+        Найди 4 скрытые группы по 4 слова
+      </p>
+
+      <ul class="mt-4 bg-white border border-[#e6dfd5] rounded-2xl p-4 text-left text-xs sm:text-sm text-[#2c2824] space-y-2.5 leading-snug">
+        <li class="flex items-start gap-2.5">
+          <span class="shrink-0 w-5 h-5 rounded-full bg-[#f1ece4] text-[#24211e] font-bold text-[11px] flex items-center justify-center mt-0.5">1</span>
+          <span>Выбери <b>4 слова</b>, объединённые общей темой, и нажми <b>«Проверить»</b>.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="shrink-0 w-5 h-5 rounded-full bg-[#f1ece4] text-[#24211e] font-bold text-[11px] flex items-center justify-center mt-0.5">2</span>
+          <span>Осторожно: многие слова с <b>двойным смыслом</b> и специально путают между темами.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="shrink-0 w-5 h-5 rounded-full bg-[#f1ece4] text-[#24211e] font-bold text-[11px] flex items-center justify-center mt-0.5">3</span>
+          <span>Впереди <b>4 этапа</b> с нарастающей сложностью — на каждый даётся <b>4 ошибки</b>.</span>
+        </li>
+      </ul>
+
+      <!-- Difficulty Color Key -->
+      <div class="mt-3.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#766f66] mb-1.5">
+          Сложность групп
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[11px] font-bold text-[#24211e]">
+          <div class="rounded-lg py-1.5 px-1 bg-[#f3d58d]">Проще</div>
+          <div class="rounded-lg py-1.5 px-1 bg-[#a8d5ba]">Средне</div>
+          <div class="rounded-lg py-1.5 px-1 bg-[#a5c8e8]">Сложно</div>
+          <div class="rounded-lg py-1.5 px-1 bg-[#cbb4e8]">Подвох</div>
+        </div>
+      </div>
+
+      <button id="btn-start-game" type="button" class="mt-5 nyt-btn nyt-btn-solid w-full py-3">
+        Начать игру
+      </button>
+    </div>
+  </div>
+
+  <!-- Popover Modal: Inspect a Solved Pill's 4 Words -->
+  <div
+    id="pill-modal"
+    class="hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4 modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-card relative w-full max-w-[340px] bg-white rounded-2xl shadow-xl border border-[#e6dfd5] overflow-hidden text-center">
+      <div id="pill-modal-header" class="px-5 py-3.5">
+        <h3 id="pill-modal-title" class="text-base font-extrabold text-[#24211e]"></h3>
+      </div>
+      <div class="p-4">
+        <div id="pill-modal-words" class="grid grid-cols-2 gap-2 text-xs font-bold uppercase tracking-wide text-[#24211e]"></div>
+        <button id="btn-close-pill-modal" type="button" class="mt-4 nyt-btn nyt-btn-outline text-xs py-2 px-5">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grand Finale Modal (after Stage 4) -->
+  <div
+    id="finale-modal"
+    class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4 modal-backdrop overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="finale-title"
+  >
+    <div class="modal-card relative w-full max-w-[460px] bg-[#faf7f2] border border-[#e6dfd5] rounded-3xl shadow-2xl p-5 sm:p-7 text-center my-auto">
+      <div class="text-2xl mb-1">🎉</div>
+      <h2 id="finale-title" class="text-2xl sm:text-[26px] font-extrabold text-[#24211e] leading-tight">
+        Гранд Лайн пройден!
+      </h2>
+      <p class="mt-1 text-xs sm:text-sm text-[#766f66]">
+        Все четыре этапа позади — ты невероятная
+      </p>
+
+      <!-- Compact 4-Column Micro-Tile Summary (Option A: ultra-compact CSS squares) -->
+      <div
+        id="finale-emoji-columns"
+        class="mt-3.5 grid grid-cols-4 gap-2 bg-white/85 border border-[#e6dfd5] rounded-2xl px-2.5 py-3"
+        aria-label="История попыток по всем 4 этапам"
+      >
+        <!-- Populated dynamically with 4 narrow stage columns of micro pastel tiles -->
+      </div>
+
+      <!-- ============================================================
+           ROMANTIC NOTE CARD
+           Customize the message and signature below to personalize it!
+           ============================================================ -->
+      <div class="mt-4 bg-white border border-[#e6dfd5] rounded-2xl px-4 py-4 shadow-sm text-left relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#f3d58d] via-[#a8d5ba] via-[#a5c8e8] to-[#cbb4e8]"></div>
+        <p id="romantic-note-body" class="font-handwritten text-[22px] sm:text-[24px] leading-[1.35] text-[#2c2824]">
+          Ты прошла все четыре этапа — и, честно говоря, я даже не сомневался. Люблю в тебе всё: как ты умиляешься котикам, как переживаешь за Мугивар, как погружаешься в игры и подкасты, и как радуешься вкусному кофе и сладостям. Ты моя самая любимая накама и лучшее приключение.
+        </p>
+        <p id="romantic-note-signature" class="font-handwritten text-[21px] text-right text-[#766f66] mt-2">
+          Обнимаю крепко ♡
+        </p>
+      </div>
+
+      <!-- Finale Actions -->
+      <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button id="btn-copy-all" type="button" class="nyt-btn nyt-btn-solid w-full sm:w-auto">
+          Скопировать результат
+        </button>
+        <button id="btn-restart-all" type="button" class="nyt-btn nyt-btn-outline w-full sm:w-auto">
+          Сыграть заново
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Curated Pool of 8 Hard, Clean Boards across 4 Escalating Difficulty Tiers
+     * Every category has a crisp, unambiguous rule with natural cross-topic overlaps
+     * and genuinely challenging One Piece trivia.
+     * On every game start / restart, 1 board per tier is randomly selected.
+     */
+    const STAGE_POOLS = [
+      // TIER 1: Разогрев с подвохом
+      {
+        shortName: "Этап 1",
+        subtitle: "Этап 1: Разогрев с подвохом",
+        completeMsg: "Отличная разминка! Дальше станет ещё интереснее.",
+        boards: [
+          [
+            {
+              id: 0,
+              title: "Текстуры косметики для лица",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["ПЕНКА", "МОЛОЧКО", "МУСС", "СЫВОРОТКА"]
+            },
+            {
+              id: 1,
+              title: "Французские десерты и выпечка",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ЭКЛЕР", "МАКАРОН", "ПАРФЕ", "БРИОШЬ"]
+            },
+            {
+              id: 2,
+              title: "Известные коты из аниме",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["ЛУНА", "ДЖИДЖИ", "ХЭППИ", "МЯУТ"]
+            },
+            {
+              id: 3,
+              title: "Стихии Дьявольских фруктов типа Логия",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["ЛЁД", "ПЕСОК", "ДЫМ", "СВЕТ"]
+            }
+          ],
+          [
+            {
+              id: 0,
+              title: "Кофейные напитки с молоком",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["ЛАТТЕ", "РАФ", "КОРТАДО", "МАКИАТО"]
+            },
+            {
+              id: 1,
+              title: "Звуковые элементы подкаста",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ДЖИНГЛ", "ОТБИВКА", "ИНТРО", "ШУМОДАВ"]
+            },
+            {
+              id: 2,
+              title: "Жанры видеоигр",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["РОГАЛИК", "ПЕСОЧНИЦА", "СТЕЛС", "КЛИКЕР"]
+            },
+            {
+              id: 3,
+              title: "Дети Биг Мам (One Piece)",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["ПУДИНГ", "КРЕКЕР", "СМУЗИ", "ШИФФОН"]
+            }
+          ]
+        ]
+      },
+      // TIER 2: Двойной смысл
+      {
+        shortName: "Этап 2",
+        subtitle: "Этап 2: Двойной смысл",
+        completeMsg: "Ловко распутала все связи! Впереди третий этап.",
+        boards: [
+          [
+            {
+              id: 0,
+              title: "Аксессуары для волос",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["КРАБИК", "ШПИЛЬКА", "ОБОДОК", "НЕВИДИМКА"]
+            },
+            {
+              id: 1,
+              title: "Породы кошек",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["СФИНКС", "МАНЧКИН", "РЭГДОЛЛ", "КОРНИШ-РЕКС"]
+            },
+            {
+              id: 2,
+              title: "Термины из видеоигр",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["ХИТБОКС", "СПАВН", "РЕЙД", "АГРО"]
+            },
+            {
+              id: 3,
+              title: "Правые руки Ёнко (One Piece)",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["БЕКМАН", "МАРКО", "КАТАКУРИ", "КИНГ"]
+            }
+          ],
+          [
+            {
+              id: 0,
+              title: "Японские сладости",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["МОТИ", "ДАНГО", "ТАЯКИ", "ДОРАЯКИ"]
+            },
+            {
+              id: 1,
+              title: "Косметика для цвета и сияния",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ТИНТ", "ШИММЕР", "БРОНЗЕР", "РУМЯНА"]
+            },
+            {
+              id: 2,
+              title: "Идёт после «КОШАЧИЙ / КОШАЧЬЯ»",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["МЯТА", "ГЛАЗ", "ПОХОДКА", "ЛАПКА"]
+            },
+            {
+              id: 3,
+              title: "Мечи Ророноа Зоро (One Piece)",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["ЭНМА", "ШУСУЙ", "ЮБАШИРИ", "ВАДО"]
+            }
+          ]
+        ]
+      },
+      // TIER 3: Ловушки и ассоциации
+      {
+        shortName: "Этап 3",
+        subtitle: "Этап 3: Ловушки и ассоциации",
+        completeMsg: "Остался последний рубеж — Гранд Лайн!",
+        boards: [
+          [
+            {
+              id: 0,
+              title: "Девайсы для заваривания кофе",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["ВОРОНКА", "ТУРКА", "КЕМЕКС", "АЭРОПРЕСС"]
+            },
+            {
+              id: 1,
+              title: "Макияж глаз",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ПОДВОДКА", "ТУШЬ", "ТЕНИ", "КАЙАЛ"]
+            },
+            {
+              id: 2,
+              title: "Части и форматы подкаста",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["ТИЗЕР", "ПИЛОТ", "АУТРО", "СПЕШЛ"]
+            },
+            {
+              id: 3,
+              title: "Герои One Piece с именами реальных пиратов",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["ТИЧ", "КИД", "ДРЕЙК", "БОННИ"]
+            }
+          ],
+          [
+            {
+              id: 0,
+              title: "Кондитерские начинки",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["ГАНАШ", "ПРАЛИНЕ", "КУРД", "НУГА"]
+            },
+            {
+              id: 1,
+              title: "Этапы корейского ухода за кожей",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ТОНЕР", "ЭССЕНЦИЯ", "МИСТ", "ПЕНКА"]
+            },
+            {
+              id: 2,
+              title: "Понятия из мира видеоигр",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["СКИН", "ПАТЧ", "БАГ", "КРАШ"]
+            },
+            {
+              id: 3,
+              title: "Устойчивые выражения со словом «КОТ»",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["МЕШОК", "НАПЛАКАЛ", "МАСЛЕНИЦА", "ШРЁДИНГЕР"]
+            }
+          ]
+        ]
+      },
+      // TIER 4: Гранд Лайн
+      {
+        shortName: "Этап 4",
+        subtitle: "Этап 4: Гранд Лайн",
+        completeMsg: "Ты покорила Гранд Лайн!",
+        boards: [
+          [
+            {
+              id: 0,
+              title: "Торты, названные в честь людей или мест",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["ПАВЛОВА", "НАПОЛЕОН", "ПРАГА", "ЭСТЕРХАЗИ"]
+            },
+            {
+              id: 1,
+              title: "Роли в командных онлайн-играх",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ТАНК", "ХИЛ", "САППОРТ", "КЕРРИ"]
+            },
+            {
+              id: 2,
+              title: "Боевые техники и силы в One Piece",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["ХАКИ", "РОКУШИКИ", "МАНТРА", "РЮО"]
+            },
+            {
+              id: 3,
+              title: "Идёт после «ЧЁРНЫЙ / ЧЁРНАЯ»",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["КОТ", "КОФЕ", "ПЯТНИЦА", "ЖЕМЧУЖИНА"]
+            }
+          ],
+          [
+            {
+              id: 0,
+              title: "Пряности и специи к кофе",
+              color: "#f3d58d",
+              emoji: "🟨",
+              words: ["КОРИЦА", "КАРДАМОН", "БАДЬЯН", "МУСКАТ"]
+            },
+            {
+              id: 1,
+              title: "Известные аниме-студии",
+              color: "#a8d5ba",
+              emoji: "🟩",
+              words: ["ТОЭЙ", "ГИБЛИ", "МАППА", "МЭДХАУС"]
+            },
+            {
+              id: 2,
+              title: "Члены Худшего Поколения (One Piece)",
+              color: "#a5c8e8",
+              emoji: "🟦",
+              words: ["ЛО", "ХОКИНС", "АПУ", "УРУДЖ"]
+            },
+            {
+              id: 3,
+              title: "Идёт после «ХОЛОДНЫЙ / ХОЛОДНОЕ»",
+              color: "#cbb4e8",
+              emoji: "🟪",
+              words: ["БРЮ", "ОТТЕНОК", "ОРУЖИЕ", "СЕРДЦЕ"]
+            }
+          ]
+        ]
+      }
+    ];
+
+    const MAX_MISTAKES = 4;
+
+    // Active 4-stage run (re-rolled from STAGE_POOLS on every start/restart)
+    let STAGES = [];
+    let lastPickedBoardIdx = [-1, -1, -1, -1];
+
+    function buildRunStages() {
+      STAGES = STAGE_POOLS.map((tier, tierIdx) => {
+        const count = tier.boards.length;
+        let pick = Math.floor(Math.random() * count);
+        if (count > 1 && pick === lastPickedBoardIdx[tierIdx]) {
+          pick = (pick + 1) % count;
+        }
+        lastPickedBoardIdx[tierIdx] = pick;
+        return {
+          index: tierIdx,
+          shortName: tier.shortName,
+          subtitle: tier.subtitle,
+          completeMsg: tier.completeMsg,
+          categories: tier.boards[pick]
+        };
+      });
+    }
+
+    // Global Multi-Stage State
+    let currentStageIdx = 0;
+    let completedStages = [false, false, false, false];
+    let stageHistories = [[], [], [], []]; // Emoji guess rows per stage
+
+    // Per-Stage State
+    let tiles = [];
+    let selectedWords = [];
+    let solvedCategoryIds = [];
+    let mistakesLeft = MAX_MISTAKES;
+    let previousGuessKeys = new Set();
+    let isAnimating = false;
+    let stageEnded = false;
+    let toastTimeout = null;
+    let solvedToastTimeout = null;
+
+    // DOM Elements
+    const toastEl = document.getElementById("toast");
+    const solvedToastEl = document.getElementById("solved-toast");
+    const solvedToastTitle = document.getElementById("solved-toast-title");
+    const stageSubtitle = document.getElementById("stage-subtitle");
+    const solvedTray = document.getElementById("solved-tray");
+    const gridContainer = document.getElementById("grid-container");
+
+    const stageCompleteCard = document.getElementById("stage-complete-card");
+    const stageCompleteTitle = document.getElementById("stage-complete-title");
+    const stageCompleteDesc = document.getElementById("stage-complete-desc");
+    const stageCompleteEmoji = document.getElementById("stage-complete-emoji");
+    const btnNextStage = document.getElementById("btn-next-stage");
+
+    const stageFailedCard = document.getElementById("stage-failed-card");
+    const btnRetryStage = document.getElementById("btn-retry-stage");
+
+    const mistakesBar = document.getElementById("mistakes-bar");
+    const mistakesDots = document.getElementById("mistakes-dots");
+    const controlsBar = document.getElementById("controls-bar");
+    const btnShuffle = document.getElementById("btn-shuffle");
+    const btnDeselect = document.getElementById("btn-deselect");
+    const btnSubmit = document.getElementById("btn-submit");
+
+    const pillModal = document.getElementById("pill-modal");
+    const pillModalHeader = document.getElementById("pill-modal-header");
+    const pillModalTitle = document.getElementById("pill-modal-title");
+    const pillModalWords = document.getElementById("pill-modal-words");
+    const btnClosePillModal = document.getElementById("btn-close-pill-modal");
+
+    const finaleModal = document.getElementById("finale-modal");
+    const finaleEmojiColumns = document.getElementById("finale-emoji-columns");
+    const btnCopyAll = document.getElementById("btn-copy-all");
+    const btnRestartAll = document.getElementById("btn-restart-all");
+
+    const introModal = document.getElementById("intro-modal");
+    const btnStartGame = document.getElementById("btn-start-game");
+    const btnOpenHelp = document.getElementById("btn-open-help");
+    let hasStartedOnce = false;
+
+    /* ============================================================
+       Utilities & Toasts
+       ============================================================ */
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showToast(message) {
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastEl.textContent = message;
+      toastEl.classList.remove("hidden", "toast-visible");
+      void toastEl.offsetWidth;
+      toastEl.classList.add("toast-visible");
+
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.add("hidden");
+        toastEl.classList.remove("toast-visible");
+      }, 2200);
+    }
+
+    function showSolvedToast(category) {
+      if (solvedToastTimeout) clearTimeout(solvedToastTimeout);
+      solvedToastEl.style.backgroundColor = category.color;
+      solvedToastTitle.textContent = category.title;
+      solvedToastEl.classList.remove("hidden", "toast-visible");
+      void solvedToastEl.offsetWidth;
+      solvedToastEl.classList.add("toast-visible");
+
+      solvedToastTimeout = setTimeout(() => {
+        hideSolvedToast();
+      }, 2300);
+    }
+
+    function hideSolvedToast() {
+      if (solvedToastTimeout) {
+        clearTimeout(solvedToastTimeout);
+        solvedToastTimeout = null;
+      }
+      solvedToastEl.classList.add("hidden");
+      solvedToastEl.classList.remove("toast-visible");
+    }
+
+    /* ============================================================
+       Solved Tray & Pill Popover Rendering
+       ============================================================ */
+    function renderSolvedTray(newlySolvedId = null) {
+      solvedTray.innerHTML = "";
+      const stage = STAGES[currentStageIdx];
+
+      for (let i = 0; i < 4; i++) {
+        const slot = document.createElement("button");
+        slot.type = "button";
+
+        if (i < solvedCategoryIds.length) {
+          const catId = solvedCategoryIds[i];
+          const cat = stage.categories.find((c) => c.id === catId);
+
+          slot.className = "tray-slot filled" + (catId === newlySolvedId ? " pill-dock" : "");
+          slot.style.backgroundColor = cat.color;
+          slot.title = `${cat.title} — нажми, чтобы посмотреть слова`;
+
+          const dot = document.createElement("span");
+          dot.className = "w-2 h-2 rounded-full bg-black/25 shrink-0";
+
+          const label = document.createElement("span");
+          label.className = "truncate";
+          label.textContent = cat.title;
+
+          slot.appendChild(dot);
+          slot.appendChild(label);
+          slot.addEventListener("click", () => openPillModal(cat));
+        } else {
+          slot.className = "tray-slot empty";
+          slot.disabled = true;
+          slot.textContent = `Группа ${i + 1}`;
+        }
+
+        solvedTray.appendChild(slot);
+      }
+    }
+
+    function openPillModal(category) {
+      pillModalHeader.style.backgroundColor = category.color;
+      pillModalTitle.textContent = category.title;
+      pillModalWords.innerHTML = "";
+
+      category.words.forEach((word) => {
+        const chip = document.createElement("div");
+        chip.className = "bg-[#f5f1ea] rounded-lg py-2 px-2 text-center";
+        chip.textContent = word;
+        pillModalWords.appendChild(chip);
+      });
+
+      pillModal.classList.remove("hidden");
+    }
+
+    /* ============================================================
+       Grid, Stepper & Controls Rendering
+       ============================================================ */
+    function renderGrid() {
+      gridContainer.innerHTML = "";
+      tiles.forEach((tile) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "word-tile";
+        btn.dataset.word = tile.word;
+        btn.textContent = tile.word;
+
+        if (selectedWords.includes(tile.word)) {
+          btn.classList.add("selected");
+        }
+
+        btn.addEventListener("click", () => handleTileClick(tile.word));
+        gridContainer.appendChild(btn);
+      });
+    }
+
+    function renderMistakes() {
+      const dots = mistakesDots.querySelectorAll(".mistake-dot");
+      dots.forEach((dot, idx) => {
+        if (idx >= mistakesLeft) {
+          dot.classList.add("lost");
+        } else {
+          dot.classList.remove("lost");
+        }
+      });
+    }
+
+    function updateButtons() {
+      btnShuffle.disabled = isAnimating || stageEnded;
+      btnDeselect.disabled = isAnimating || stageEnded || selectedWords.length === 0;
+      btnSubmit.disabled = isAnimating || stageEnded || selectedWords.length !== 4;
+    }
+
+    function renderStepper() {
+      STAGES.forEach((stage, idx) => {
+        const el = document.getElementById(`step-${idx}`);
+        const isDone = completedStages[idx];
+        const isActive = idx === currentStageIdx;
+
+        if (isDone) {
+          el.className = "flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-[#a8d5ba]/45 text-[#24211e]";
+          el.innerHTML = `<span>✓</span><span>${stage.shortName}</span>`;
+        } else if (isActive) {
+          el.className = "flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-[#24211e] text-white shadow-sm";
+          el.textContent = stage.shortName;
+        } else {
+          el.className = "flex items-center gap-1 px-2 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-[#efeae1] text-[#9b9388]";
+          el.textContent = stage.shortName;
+        }
+      });
+    }
+
+    function loadStage(stageIdx) {
+      currentStageIdx = stageIdx;
+      const stage = STAGES[stageIdx];
+
+      selectedWords = [];
+      solvedCategoryIds = [];
+      mistakesLeft = MAX_MISTAKES;
+      previousGuessKeys = new Set();
+      isAnimating = false;
+      stageEnded = false;
+      stageHistories[stageIdx] = [];
+
+      const rawTiles = [];
+      stage.categories.forEach((cat) => {
+        cat.words.forEach((word) => {
+          rawTiles.push({ word, categoryId: cat.id });
+        });
+      });
+      tiles = shuffleArray(rawTiles);
+
+      stageSubtitle.textContent = stage.subtitle;
+      stageCompleteCard.classList.add("hidden");
+      stageFailedCard.classList.add("hidden");
+      gridContainer.classList.remove("hidden");
+      mistakesBar.classList.remove("hidden");
+      controlsBar.classList.remove("hidden");
+
+      hideSolvedToast();
+      renderStepper();
+      renderSolvedTray();
+      renderGrid();
+      renderMistakes();
+      updateButtons();
+    }
+
+    function restartFullGame() {
+      stopConfetti();
+      finaleModal.classList.add("hidden");
+      buildRunStages();
+      completedStages = [false, false, false, false];
+      stageHistories = [[], [], [], []];
+      loadStage(0);
+    }
+
+    /* ============================================================
+       Gameplay Interactions
+       ============================================================ */
+    function handleTileClick(word) {
+      if (isAnimating || stageEnded) return;
+
+      const idx = selectedWords.indexOf(word);
+      if (idx !== -1) {
+        selectedWords.splice(idx, 1);
+      } else {
+        if (selectedWords.length >= 4) return;
+        selectedWords.push(word);
+      }
+
+      const tileButtons = gridContainer.querySelectorAll(".word-tile");
+      tileButtons.forEach((btn) => {
+        if (selectedWords.includes(btn.dataset.word)) {
+          btn.classList.add("selected");
+        } else {
+          btn.classList.remove("selected");
+        }
+      });
+
+      updateButtons();
+    }
+
+    function handleShuffle() {
+      if (isAnimating || stageEnded) return;
+      tiles = shuffleArray(tiles);
+      renderGrid();
+    }
+
+    function handleDeselect() {
+      if (isAnimating || stageEnded) return;
+      selectedWords = [];
+      gridContainer.querySelectorAll(".word-tile").forEach((btn) => btn.classList.remove("selected"));
+      updateButtons();
+    }
+
+    async function handleSubmit() {
+      if (isAnimating || stageEnded || selectedWords.length !== 4) return;
+
+      const guessKey = [...selectedWords].sort().join("|");
+      if (previousGuessKeys.has(guessKey)) {
+        showToast("Ты уже пробовала этот вариант");
+        return;
+      }
+
+      isAnimating = true;
+      updateButtons();
+
+      // Sequential bounce animation
+      const selectedEls = Array.from(gridContainer.querySelectorAll(".word-tile.selected"));
+      selectedEls.forEach((el, i) => {
+        el.style.animationDelay = `${i * 70}ms`;
+        el.classList.add("tile-hop");
+      });
+
+      await sleep(selectedEls.length * 70 + 240);
+
+      selectedEls.forEach((el) => {
+        el.classList.remove("tile-hop");
+        el.style.animationDelay = "";
+      });
+
+      previousGuessKeys.add(guessKey);
+      const selectedTiles = selectedWords.map((w) => tiles.find((t) => t.word === w));
+      const catCounts = {};
+      selectedTiles.forEach((t) => {
+        catCounts[t.categoryId] = (catCounts[t.categoryId] || 0) + 1;
+      });
+
+      // Record guess in current stage history
+      stageHistories[currentStageIdx].push(selectedTiles.map((t) => t.categoryId));
+
+      const matchedCatId = Object.keys(catCounts).find((id) => catCounts[id] === 4);
+
+      if (matchedCatId !== undefined) {
+        const catIdNum = Number(matchedCatId);
+        const category = STAGES[currentStageIdx].categories.find((c) => c.id === catIdNum);
+
+        // Animate solved tiles out smoothly
+        selectedEls.forEach((el) => {
+          el.style.backgroundColor = category.color;
+          el.style.color = "#24211e";
+          el.classList.add("tile-solve-out");
+        });
+
+        await sleep(300);
+
+        // Dock into Solved Tray & show floating toast
+        solvedCategoryIds.push(catIdNum);
+        tiles = tiles.filter((t) => t.categoryId !== catIdNum);
+        selectedWords = [];
+
+        renderSolvedTray(catIdNum);
+        renderGrid();
+        showSolvedToast(category);
+
+        // Check if all 4 groups in this stage are solved
+        if (solvedCategoryIds.length === 4) {
+          stageEnded = true;
+          completedStages[currentStageIdx] = true;
+          renderStepper();
+          isAnimating = false;
+          handleStageComplete();
+          return;
+        }
+
+        isAnimating = false;
+        updateButtons();
+      } else {
+        // Wrong guess: shake tiles
+        selectedEls.forEach((el) => el.classList.add("tile-shake"));
+
+        const isOneAway = Object.values(catCounts).some((count) => count === 3);
+        if (isOneAway) {
+          showToast("Почти! Ошибка в одном слове");
+        } else {
+          showToast("Не совсем...");
+        }
+
+        mistakesLeft = Math.max(0, mistakesLeft - 1);
+        renderMistakes();
+
+        await sleep(430);
+        selectedEls.forEach((el) => el.classList.remove("tile-shake"));
+
+        if (mistakesLeft === 0) {
+          stageEnded = true;
+          isAnimating = false;
+          handleStageFailed();
+          return;
+        }
+
+        isAnimating = false;
+        updateButtons();
+      }
+    }
+
+    /* ============================================================
+       Stage Complete / Failed / Peek Transitions
+       ============================================================ */
+    function handleStageComplete() {
+      mistakesBar.classList.add("hidden");
+      controlsBar.classList.add("hidden");
+      gridContainer.classList.add("hidden");
+
+      const stage = STAGES[currentStageIdx];
+
+      if (currentStageIdx === STAGES.length - 1) {
+        // Stage 3 complete -> Grand Finale!
+        setTimeout(() => {
+          openGrandFinale();
+        }, 550);
+        return;
+      }
+
+      stageCompleteTitle.textContent = `${stage.shortName} пройден!`;
+      stageCompleteDesc.textContent = stage.completeMsg;
+
+      // Render crisp pastel micro-squares for this stage
+      stageCompleteEmoji.innerHTML = "";
+      stageHistories[currentStageIdx].forEach((row) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "flex items-center gap-1";
+        row.forEach((id) => {
+          const sq = document.createElement("span");
+          sq.className = "w-3.5 h-3.5 rounded-[3px] border border-black/10";
+          sq.style.backgroundColor = stage.categories[id].color;
+          rowEl.appendChild(sq);
+        });
+        stageCompleteEmoji.appendChild(rowEl);
+      });
+
+      stageCompleteCard.classList.remove("hidden");
+    }
+
+    function handleStageFailed() {
+      mistakesBar.classList.add("hidden");
+      controlsBar.classList.add("hidden");
+      stageFailedCard.classList.remove("hidden");
+    }
+
+    /* ============================================================
+       Grand Finale Modal & Clipboard Copy
+       ============================================================ */
+    function openGrandFinale() {
+      hideSolvedToast();
+      finaleEmojiColumns.innerHTML = "";
+
+      STAGES.forEach((stage, idx) => {
+        const col = document.createElement("div");
+        col.className = "flex flex-col items-center";
+
+        const label = document.createElement("div");
+        label.className = "text-[10px] font-bold uppercase tracking-wider text-[#766f66] mb-1.5";
+        label.textContent = stage.shortName;
+
+        const rowsWrap = document.createElement("div");
+        rowsWrap.className = "flex flex-col gap-[3px] items-center";
+
+        const history = stageHistories[idx];
+        if (history.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "text-xs text-[#b5aca0] py-1";
+          empty.textContent = "—";
+          rowsWrap.appendChild(empty);
+        } else {
+          history.forEach((row) => {
+            const rowEl = document.createElement("div");
+            rowEl.className = "flex items-center gap-[3px]";
+            row.forEach((id) => {
+              const sq = document.createElement("span");
+              sq.className = "w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[2.5px] border border-black/10";
+              sq.style.backgroundColor = stage.categories[id].color;
+              rowEl.appendChild(sq);
+            });
+            rowsWrap.appendChild(rowEl);
+          });
+        }
+
+        col.appendChild(label);
+        col.appendChild(rowsWrap);
+        finaleEmojiColumns.appendChild(col);
+      });
+
+      finaleModal.classList.remove("hidden");
+      startConfetti();
+    }
+
+    function copyAllResults() {
+      const blocks = STAGES.map((stage, idx) => {
+        const rows = stageHistories[idx].map((row) =>
+          row.map((id) => stage.categories[id].emoji).join("")
+        );
+        return `${stage.shortName}:\n${rows.join("\n")}`;
+      });
+
+      const shareText = `Связи ✨\n\n${blocks.join("\n\n")}`;
+
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = shareText;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showToast("Результат скопирован!");
+      } catch (err) {
+        showToast("Не удалось скопировать");
+      }
+    }
+
+    /* ============================================================
+       Pastel Confetti + Gentle Sparkles Canvas Engine
+       ============================================================ */
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const ctx = confettiCanvas.getContext("2d");
+    let particles = [];
+    let sparkles = [];
+    let confettiAnimId = null;
+
+    const PASTEL_COLORS = ["#f3d58d", "#a8d5ba", "#a5c8e8", "#cbb4e8", "#f6b8c6", "#fad6a5"];
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function startConfetti() {
+      resizeConfettiCanvas();
+      particles = [];
+      sparkles = [];
+
+      const count = window.innerWidth < 640 ? 75 : 115;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * confettiCanvas.height * 0.45,
+          w: 7 + Math.random() * 5,
+          h: 5 + Math.random() * 4,
+          color: PASTEL_COLORS[Math.floor(Math.random() * PASTEL_COLORS.length)],
+          vx: (Math.random() - 0.5) * 2.1,
+          vy: 2.0 + Math.random() * 2.6,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.13,
+          opacity: 0.95
+        });
+      }
+
+      // Gentle floating sparkles
+      for (let i = 0; i < 24; i++) {
+        sparkles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height * 0.85,
+          size: 3 + Math.random() * 4,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.04 + Math.random() * 0.04,
+          life: 160 + Math.random() * 90
+        });
+      }
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function drawStar(x, y, r, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#f3d58d";
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        ctx.lineTo(Math.cos(angle + Math.PI / 4) * (r * 0.3), Math.sin(angle + Math.PI / 4) * (r * 0.3));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let active = 0;
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.spin;
+        p.vy += 0.026;
+
+        if (p.y > confettiCanvas.height * 0.78) {
+          p.opacity = Math.max(0, p.opacity - 0.018);
+        }
+
+        if (p.y < confettiCanvas.height + 30 && p.opacity > 0.01) {
+          active++;
+          ctx.save();
+          ctx.globalAlpha = p.opacity;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      }
+
+      for (const s of sparkles) {
+        s.phase += s.speed;
+        s.life -= 1;
+        if (s.life > 0) {
+          active++;
+          const twinkle = (Math.sin(s.phase) + 1) / 2;
+          const fade = Math.min(1, s.life / 40);
+          drawStar(s.x, s.y, s.size * (0.7 + twinkle * 0.5), twinkle * fade * 0.85);
+        }
+      }
+
+      if (active > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        stopConfetti();
+      }
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    /* ============================================================
+       Event Listeners
+       ============================================================ */
+    btnShuffle.addEventListener("click", handleShuffle);
+    btnDeselect.addEventListener("click", handleDeselect);
+    btnSubmit.addEventListener("click", handleSubmit);
+
+    btnNextStage.addEventListener("click", () => loadStage(currentStageIdx + 1));
+    btnRetryStage.addEventListener("click", () => loadStage(currentStageIdx));
+
+    btnCopyAll.addEventListener("click", copyAllResults);
+    btnRestartAll.addEventListener("click", restartFullGame);
+
+    btnStartGame.addEventListener("click", () => {
+      hasStartedOnce = true;
+      introModal.classList.add("hidden");
+    });
+
+    btnOpenHelp.addEventListener("click", () => {
+      btnStartGame.textContent = hasStartedOnce ? "Продолжить" : "Начать игру";
+      introModal.classList.remove("hidden");
+    });
+
+    introModal.addEventListener("click", (e) => {
+      if (e.target === introModal && hasStartedOnce) {
+        introModal.classList.add("hidden");
+      }
+    });
+
+    toastEl.addEventListener("click", () => toastEl.classList.add("hidden"));
+    solvedToastEl.addEventListener("click", hideSolvedToast);
+
+    btnClosePillModal.addEventListener("click", () => pillModal.classList.add("hidden"));
+    pillModal.addEventListener("click", (e) => {
+      if (e.target === pillModal) pillModal.classList.add("hidden");
+    });
+
+    window.addEventListener("resize", resizeConfettiCanvas);
+
+    window.addEventListener("load", () => {
+      resizeConfettiCanvas();
+      buildRunStages();
+      loadStage(0);
+    });
+  </script>
+</body>
+</html>
