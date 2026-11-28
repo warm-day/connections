@@ -540,10 +540,11 @@
 
     <!-- Multiplayer / Challenge Status Strip -->
     <section id="mp-bar" class="hidden w-full mb-2.5">
-      <div class="surface-card rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+      <div class="surface-card rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs flex-wrap">
         <div class="flex items-center gap-2 min-w-0">
           <span id="mp-status-dot" class="w-2 h-2 rounded-full bg-[#a8d5ba] shrink-0"></span>
           <span id="mp-status-text" class="font-bold truncate">Вдвоём</span>
+          <span id="mp-score-badge" class="hidden font-bold text-[11px] px-2 py-0.5 rounded-full bg-[var(--tile-bg)] border border-[var(--border-soft)] shrink-0"></span>
         </div>
 
         <!-- Duel Opponent 4-Slot Progress -->
@@ -552,8 +553,14 @@
           <div id="mp-partner-slots" class="flex items-center gap-1"></div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 shrink-0 ml-auto">
           <span id="mp-timer" class="hidden font-mono font-bold text-xs px-2 py-0.5 rounded-md bg-[var(--tile-bg)]">00:00</span>
+          <button id="btn-mp-reconnect" type="button" class="hidden text-[11px] font-bold text-[#d96b78] hover:underline underline-offset-2 cursor-pointer">
+            Переподключить
+          </button>
+          <button id="btn-mp-settings" type="button" class="hidden text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] underline underline-offset-2 cursor-pointer">
+            Настройки
+          </button>
           <button id="btn-mp-leave" type="button" class="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] underline underline-offset-2 cursor-pointer">
             Выйти
           </button>
@@ -604,6 +611,9 @@
           <p class="font-handwritten text-[22px] text-right text-[#d96b78] mt-1 leading-none">♥</p>
         </div>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <button id="btn-complete-mp-settings" type="button" class="hidden nyt-btn nyt-btn-outline px-4 text-xs sm:text-sm">
+            Настройки комнаты
+          </button>
           <button id="btn-complete-challenge" type="button" class="hidden nyt-btn nyt-btn-outline px-4 text-xs sm:text-sm">
             Бросить вызов
           </button>
@@ -643,6 +653,9 @@
         </div>
 
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <button id="btn-failed-mp-settings" type="button" class="hidden nyt-btn nyt-btn-outline px-4 text-xs sm:text-sm">
+            Настройки комнаты
+          </button>
           <button id="btn-retry-board" type="button" class="nyt-btn nyt-btn-solid px-6">
             Начать заново с 1-го этапа
           </button>
@@ -786,9 +799,21 @@
         <div class="surface-card rounded-2xl p-3.5">
           <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Набор категорий</div>
           <div class="flex gap-1.5">
-            <button type="button" class="seg-btn active" data-mp-deck="infinite">Обычный микс</button>
+            <button type="button" class="seg-btn active" data-mp-deck="infinite">Обычный</button>
             <button type="button" class="seg-btn" data-mp-deck="grandline">Гранд Лайн</button>
+            <button type="button" class="seg-btn" data-mp-deck="daily">Игра дня</button>
           </div>
+        </div>
+
+        <div id="mp-create-coop-mode-box" class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Выбор плиток в коопе</div>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg-btn active" data-mp-coop-shared="false">Раздельный</button>
+            <button type="button" class="seg-btn" data-mp-coop-shared="true">Общий</button>
+          </div>
+          <p id="mp-coop-shared-hint" class="text-[11px] text-[var(--text-muted)] mt-2 leading-snug">
+            Каждый отмечает слова сам, а выборы напарника видны тонкой рамкой.
+          </p>
         </div>
 
         <div id="mp-waiting-box" class="hidden surface-card rounded-2xl p-3.5 text-center">
@@ -827,6 +852,66 @@
       <p class="mt-3.5 text-[11px] text-center text-[var(--text-muted)] leading-snug">
         Для асинхронной игры нажми «Бросить вызов» после победы на любой обычной доске — ссылка отправится с твоим временем.
       </p>
+    </div>
+  </div>
+
+  <!-- In-Room Multiplayer Settings Modal (Switch Format, Deck & Co-op Selection without reconnecting) -->
+  <div
+    id="mp-settings-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4 modal-backdrop overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mp-settings-title"
+  >
+    <div class="modal-card relative w-full max-w-[400px] bg-[var(--bg-page)] border border-[var(--border-soft)] rounded-3xl shadow-2xl p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between mb-3.5">
+        <div>
+          <h2 id="mp-settings-title" class="text-lg font-extrabold leading-tight">Настройки комнаты</h2>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">Смена режима без переподключения</p>
+        </div>
+        <button id="btn-close-mp-settings" type="button" class="icon-btn shrink-0" aria-label="Закрыть">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Формат</div>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg-btn active" data-mps-format="coop">Вдвоём (Кооп)</button>
+            <button type="button" class="seg-btn" data-mps-format="duel">Дуэль (На время)</button>
+          </div>
+        </div>
+
+        <div class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Набор категорий</div>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg-btn active" data-mps-deck="infinite">Обычный</button>
+            <button type="button" class="seg-btn" data-mps-deck="grandline">Гранд Лайн</button>
+            <button type="button" class="seg-btn" data-mps-deck="daily">Игра дня</button>
+          </div>
+        </div>
+
+        <div id="mps-coop-box" class="surface-card rounded-2xl p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Выбор плиток в коопе</div>
+          <div class="flex gap-1.5">
+            <button type="button" class="seg-btn active" data-mps-shared="false">Раздельный</button>
+            <button type="button" class="seg-btn" data-mps-shared="true">Общий</button>
+          </div>
+          <p id="mps-shared-hint" class="text-[11px] text-[var(--text-muted)] mt-2 leading-snug">
+            Переключение действует сразу — текущий раунд не сбросится.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-2">
+        <button id="btn-mps-start-round" type="button" class="nyt-btn nyt-btn-solid w-full py-2.5">
+          Запустить новый раунд
+        </button>
+        <button id="btn-mps-done" type="button" class="nyt-btn nyt-btn-outline w-full py-2 text-xs">
+          Вернуться к текущей доске
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1696,10 +1781,22 @@
       conn: null,
       role: null, // "host" | "guest"
       roomId: null,
+      inRoom: false,
       format: "coop", // "coop" | "duel"
-      deck: "infinite", // "infinite" | "grandline"
+      deck: "infinite", // "infinite" | "grandline" | "daily"
+      coopSharedSelection: false,
       connected: false,
+      roundId: 0,
+      guessInFlight: false,
+      reconnectTimer: null,
+      reconnectAttempts: 0,
       partnerSelectedWords: [],
+      session: {
+        coopStreak: 0,
+        myDuelWins: 0,
+        partnerDuelWins: 0,
+        scoredRoundId: null
+      },
       partnerDuel: {
         solvedColors: [],
         mistakesLeft: 4,
@@ -1709,6 +1806,8 @@
         attempts: 0
       }
     };
+
+    let mpSettingsDraft = { format: "coop", deck: "infinite", coopSharedSelection: false };
 
     const EPHEMERAL_MODES = new Set(["custom", "challenge", "coop", "duel"]);
 
@@ -1860,6 +1959,9 @@
     const mpFormatBtns = document.querySelectorAll("[data-mp-format]");
     const mpDeckBtns = document.querySelectorAll("[data-mp-deck]");
     const mpFormatHint = document.getElementById("mp-format-hint");
+    const mpCreateCoopModeBox = document.getElementById("mp-create-coop-mode-box");
+    const mpCoopSharedBtns = document.querySelectorAll("[data-mp-coop-shared]");
+    const mpCoopSharedHint = document.getElementById("mp-coop-shared-hint");
     const mpWaitingBox = document.getElementById("mp-waiting-box");
     const mpWaitingText = document.getElementById("mp-waiting-text");
     const mpRoomLinkInput = document.getElementById("mp-room-link");
@@ -1870,12 +1972,24 @@
     const mpJoinStatus = document.getElementById("mp-join-status");
     const btnMpJoinRoom = document.getElementById("btn-mp-join-room");
 
+    const mpSettingsModal = document.getElementById("mp-settings-modal");
+    const btnCloseMpSettings = document.getElementById("btn-close-mp-settings");
+    const mpsFormatBtns = document.querySelectorAll("[data-mps-format]");
+    const mpsDeckBtns = document.querySelectorAll("[data-mps-deck]");
+    const mpsCoopBox = document.getElementById("mps-coop-box");
+    const mpsSharedBtns = document.querySelectorAll("[data-mps-shared]");
+    const btnMpsStartRound = document.getElementById("btn-mps-start-round");
+    const btnMpsDone = document.getElementById("btn-mps-done");
+
     const mpBar = document.getElementById("mp-bar");
     const mpStatusDot = document.getElementById("mp-status-dot");
     const mpStatusText = document.getElementById("mp-status-text");
+    const mpScoreBadge = document.getElementById("mp-score-badge");
     const mpDuelProgress = document.getElementById("mp-duel-progress");
     const mpPartnerSlots = document.getElementById("mp-partner-slots");
     const mpTimerEl = document.getElementById("mp-timer");
+    const btnMpReconnect = document.getElementById("btn-mp-reconnect");
+    const btnMpSettings = document.getElementById("btn-mp-settings");
     const btnMpLeave = document.getElementById("btn-mp-leave");
 
     const builderModal = document.getElementById("builder-modal");
@@ -1903,6 +2017,7 @@
     const compareThemMeta = document.getElementById("compare-them-meta");
     const completeCustomNote = document.getElementById("complete-custom-note");
     const completeCustomNoteText = document.getElementById("complete-custom-note-text");
+    const btnCompleteMpSettings = document.getElementById("btn-complete-mp-settings");
     const btnCompleteChallenge = document.getElementById("btn-complete-challenge");
     const btnCompletePrimary = document.getElementById("btn-complete-primary");
     const btnCompleteSecondary = document.getElementById("btn-complete-secondary");
@@ -1915,6 +2030,7 @@
     const fcompareMeMeta = document.getElementById("fcompare-me-meta");
     const fcompareThemTime = document.getElementById("fcompare-them-time");
     const fcompareThemMeta = document.getElementById("fcompare-them-meta");
+    const btnFailedMpSettings = document.getElementById("btn-failed-mp-settings");
     const btnRetryBoard = document.getElementById("btn-retry-board");
 
     const mistakesBar = document.getElementById("mistakes-bar");
@@ -1963,7 +2079,7 @@
     let liveTimerInterval = null;
 
     /* ============================================================
-       7. UI HELPERS, TOASTS, TIMER & THEME
+       7. UI HELPERS, TOASTS, THEME, TIMER & DISCOVERY ANIMATION
        ============================================================ */
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -1990,33 +2106,32 @@
       }, 2200);
     }
 
+    function startLiveTimer() {
+      if (liveTimerInterval) clearInterval(liveTimerInterval);
+      const update = () => {
+        const board = getCurrentBoard();
+        if (!board) return;
+        const ms =
+          board.status === "playing"
+            ? Math.max(0, Date.now() - (board.startedAt || Date.now()))
+            : board.elapsedMs || 0;
+        mpTimerEl.textContent = formatMs(ms);
+        if (board.status !== "playing" && liveTimerInterval) {
+          clearInterval(liveTimerInterval);
+          liveTimerInterval = null;
+        }
+      };
+      update();
+      liveTimerInterval = setInterval(update, 250);
+    }
+
     function clearActiveDiscoveries() {
       dismissActiveDiscovery = null;
       pendingDockIds.clear();
       document.querySelectorAll(".discovery-card").forEach((el) => el.remove());
     }
 
-    function updateLiveTimerUI() {
-      const mode = appState.activeMode;
-      if (mode !== "duel" && mode !== "challenge") {
-        if (liveTimerInterval) {
-          clearInterval(liveTimerInterval);
-          liveTimerInterval = null;
-        }
-        return;
-      }
-      const board = getCurrentBoard();
-      if (!board) return;
-      const ms = board.status === "playing" ? Math.max(0, Date.now() - (board.startedAt || Date.now())) : board.elapsedMs;
-      mpTimerEl.textContent = formatMs(ms);
-    }
-
-    function startLiveTimer() {
-      if (liveTimerInterval) clearInterval(liveTimerInterval);
-      updateLiveTimerUI();
-      liveTimerInterval = setInterval(updateLiveTimerUI, 250);
-    }
-
+    // Shows a compact discovery popup at the top (non-obstructing), then minimizes it into the Solved Tray slot
     async function animateDiscoveryToSlot(category, slotIndex, boardRef, onDock) {
       if (dismissActiveDiscovery) {
         dismissActiveDiscovery();
@@ -2149,12 +2264,20 @@
     }
 
     /* ============================================================
-       8. PEERJS MULTIPLAYER ENGINE (LIVE CO-OP & LIVE DUEL)
+       8. PEERJS MULTIPLAYER ENGINE (LIVE CO-OP, DUEL & RESYNC)
        ============================================================ */
     function mpSend(data) {
       if (mp.conn && mp.conn.open) {
         try { mp.conn.send(data); } catch {}
       }
+    }
+
+    function stopReconnectLoop() {
+      if (mp.reconnectTimer) {
+        clearTimeout(mp.reconnectTimer);
+        mp.reconnectTimer = null;
+      }
+      mp.reconnectAttempts = 0;
     }
 
     function resetMpLobbyUI() {
@@ -2164,6 +2287,7 @@
     }
 
     function teardownPeer(silent = false) {
+      stopReconnectLoop();
       if (mp.conn) {
         try { mp.conn.close(); } catch {}
         mp.conn = null;
@@ -2173,9 +2297,13 @@
         mp.peer = null;
       }
       mp.connected = false;
+      mp.inRoom = false;
       mp.role = null;
       mp.roomId = null;
+      mp.roundId = 0;
+      mp.guessInFlight = false;
       mp.partnerSelectedWords = [];
+      mp.session = { coopStreak: 0, myDuelWins: 0, partnerDuelWins: 0, scoredRoundId: null };
       resetMpLobbyUI();
       if (!silent) {
         renderMpBar();
@@ -2191,6 +2319,111 @@
       return code;
     }
 
+    function buildDeckForMp(deckMode) {
+      if (deckMode === "daily") {
+        const today = getTodayKey();
+        const rng = mulberry32(hashString(`svyazi-daily-${today}`));
+        return {
+          categories: generateBoard({ mode: "daily", rng }),
+          maxMistakes: 4,
+          rng
+        };
+      }
+      const maxMistakes = deckMode === "grandline" ? 3 : 4;
+      const categories = generateBoard({ mode: deckMode, excludeIds: new Set(stats.recentCatIds) });
+      trackUsedCategories(categories);
+      return { categories, maxMistakes, rng: Math.random };
+    }
+
+    function scheduleAutoReconnect() {
+      if (!mp.inRoom || mp.connected || !mp.roomId) return;
+      if (mp.reconnectTimer) return;
+      if (mp.reconnectAttempts >= 6) {
+        renderMpBar();
+        return;
+      }
+
+      const delay = Math.min(2000 + mp.reconnectAttempts * 1200, 6000);
+      mp.reconnectAttempts += 1;
+      mp.reconnectTimer = setTimeout(() => {
+        mp.reconnectTimer = null;
+        attemptReconnectNow();
+      }, delay);
+    }
+
+    function attemptReconnectNow() {
+      if (!mp.inRoom || mp.connected || !mp.roomId || typeof Peer === "undefined") return;
+
+      if (mp.role === "host") {
+        if (mp.peer && !mp.peer.destroyed) {
+          if (mp.peer.disconnected) {
+            try { mp.peer.reconnect(); } catch {}
+          }
+        } else {
+          const peer = new Peer(mp.roomId);
+          mp.peer = peer;
+          attachHostPeerEvents(peer, true);
+        }
+      } else if (mp.role === "guest") {
+        if (!mp.peer || mp.peer.destroyed) {
+          const peer = new Peer();
+          mp.peer = peer;
+          peer.on("open", () => {
+            if (!mp.inRoom || mp.connected) return;
+            const conn = peer.connect(mp.roomId, { reliable: true });
+            setupConnection(conn);
+          });
+          peer.on("error", () => scheduleAutoReconnect());
+        } else {
+          if (mp.peer.disconnected) {
+            try { mp.peer.reconnect(); } catch {}
+          }
+          if (mp.peer.open && (!mp.conn || !mp.conn.open)) {
+            const conn = mp.peer.connect(mp.roomId, { reliable: true });
+            setupConnection(conn);
+          }
+        }
+      }
+
+      renderMpBar();
+      if (!mp.connected) scheduleAutoReconnect();
+    }
+
+    function attachHostPeerEvents(peer, isReconnect = false) {
+      peer.on("open", (id) => {
+        mp.roomId = id;
+        if (!isReconnect) {
+          const baseUrl = window.location.href.split("#")[0];
+          const link = `${baseUrl}#room=${id}`;
+          mpRoomLinkInput.value = link;
+          mpWaitingText.textContent = "Комната готова — ждём напарника...";
+          copyTextToClipboard(link, "Ссылка на комнату скопирована!");
+        }
+      });
+
+      peer.on("connection", (conn) => {
+        if (mp.conn && mp.conn.open && mp.conn !== conn) {
+          try { mp.conn.close(); } catch {}
+        }
+        setupConnection(conn);
+      });
+
+      peer.on("disconnected", () => {
+        if (mp.inRoom && !peer.destroyed) {
+          scheduleAutoReconnect();
+        }
+      });
+
+      peer.on("error", () => {
+        if (!mp.inRoom || mp.roundId === 0) {
+          showToast("Ошибка подключения — попробуй ещё раз");
+          teardownPeer(true);
+        } else {
+          scheduleAutoReconnect();
+        }
+      });
+    }
+
     function createMpRoom() {
       if (typeof Peer === "undefined") {
         showToast("Нет связи с сервером PeerJS");
@@ -2198,6 +2431,7 @@
       }
       teardownPeer(true);
       mp.role = "host";
+      mp.inRoom = true;
       mp.roomId = generateRoomId();
 
       btnMpCreateRoom.classList.add("hidden");
@@ -2206,28 +2440,7 @@
 
       const peer = new Peer(mp.roomId);
       mp.peer = peer;
-
-      peer.on("open", (id) => {
-        mp.roomId = id;
-        const baseUrl = window.location.href.split("#")[0];
-        const link = `${baseUrl}#room=${id}`;
-        mpRoomLinkInput.value = link;
-        mpWaitingText.textContent = "Комната готова — ждём напарника...";
-        copyTextToClipboard(link, "Ссылка на комнату скопирована!");
-      });
-
-      peer.on("connection", (conn) => {
-        if (mp.conn && mp.conn.open) {
-          conn.close();
-          return;
-        }
-        setupConnection(conn);
-      });
-
-      peer.on("error", () => {
-        showToast("Ошибка подключения — попробуй ещё раз");
-        teardownPeer(true);
-      });
+      attachHostPeerEvents(peer, false);
     }
 
     function joinMpRoom(rawInput) {
@@ -2246,6 +2459,7 @@
 
       teardownPeer(true);
       mp.role = "guest";
+      mp.inRoom = true;
       mp.roomId = targetId;
 
       mpJoinStatus.textContent = "Подключаемся к комнате...";
@@ -2259,23 +2473,99 @@
         setupConnection(conn);
       });
 
-      peer.on("error", () => {
-        mpJoinStatus.textContent = "Комната не найдена или уже закрыта";
-        mpJoinStatus.classList.remove("hidden");
-        showToast("Не удалось подключиться");
+      peer.on("disconnected", () => {
+        if (mp.inRoom && !peer.destroyed) {
+          scheduleAutoReconnect();
+        }
       });
+
+      peer.on("error", () => {
+        if (mp.roundId === 0) {
+          mpJoinStatus.textContent = "Комната не найдена или уже закрыта";
+          mpJoinStatus.classList.remove("hidden");
+          showToast("Не удалось подключиться");
+        } else {
+          scheduleAutoReconnect();
+        }
+      });
+    }
+
+    function sendHostSyncSnapshot() {
+      if (mp.role !== "host" || !mp.connected) return;
+      const activeFmt = mp.format;
+      const board = appState[activeFmt] ? appState[activeFmt].board : null;
+      if (!board) {
+        hostStartMpRound();
+        return;
+      }
+
+      const payload = {
+        type: "sync_state",
+        roundId: mp.roundId,
+        format: mp.format,
+        deck: mp.deck,
+        coopSharedSelection: mp.coopSharedSelection,
+        session: {
+          coopStreak: mp.session.coopStreak,
+          hostDuelWins: mp.session.myDuelWins,
+          guestDuelWins: mp.session.partnerDuelWins,
+          scoredRoundId: mp.session.scoredRoundId
+        },
+        categories: board.categories,
+        tiles: board.tiles,
+        maxMistakes: board.maxMistakes
+      };
+
+      if (activeFmt === "coop") {
+        payload.coopBoard = {
+          tiles: board.tiles,
+          solvedCategoryIds: board.solvedCategoryIds,
+          mistakesLeft: board.mistakesLeft,
+          previousGuessKeys: board.previousGuessKeys,
+          history: board.history,
+          status: board.status,
+          elapsedMs: board.elapsedMs,
+          selectedWords: mp.coopSharedSelection ? board.selectedWords : []
+        };
+      } else if (activeFmt === "duel") {
+        payload.hostDuel = {
+          solvedColors: board.solvedCategoryIds.map((id) => board.categories.find((c) => c.id === id).color),
+          mistakesLeft: board.mistakesLeft,
+          maxMistakes: board.maxMistakes,
+          status: board.status,
+          elapsedMs: board.elapsedMs,
+          attempts: board.history.length
+        };
+      }
+
+      mpSend(payload);
     }
 
     function setupConnection(conn) {
       mp.conn = conn;
 
       conn.on("open", () => {
+        const wasResync = mp.roundId > 0 && (appState.activeMode === "coop" || appState.activeMode === "duel");
         mp.connected = true;
+        stopReconnectLoop();
         mpModal.classList.add("hidden");
         resetMpLobbyUI();
-        showToast("Напарник подключился!");
+        showToast(wasResync ? "Связь восстановлена!" : "Напарник подключился!");
+        renderMpBar();
+
         if (mp.role === "host") {
-          hostStartMpRound();
+          if (wasResync) {
+            sendHostSyncSnapshot();
+          } else {
+            hostStartMpRound();
+          }
+        } else if (wasResync) {
+          if (appState.activeMode === "duel") {
+            sendDuelProgress();
+          } else if (appState.activeMode === "coop" && !mp.coopSharedSelection) {
+            const b = getCurrentBoard();
+            mpSend({ type: "coop_select", words: b.selectedWords });
+          }
         }
       });
 
@@ -2284,51 +2574,55 @@
       });
 
       conn.on("close", () => {
+        if (mp.conn !== conn) return;
         mp.connected = false;
+        mp.guessInFlight = false;
         mp.partnerSelectedWords = [];
-        if (appState.activeMode === "coop" || appState.activeMode === "duel") {
-          showToast("Соединение с напарником прервано");
+        if (mp.inRoom && (appState.activeMode === "coop" || appState.activeMode === "duel")) {
+          showToast("Связь прервалась — переподключаемся...");
           renderMpBar();
           renderGrid();
+          scheduleAutoReconnect();
         }
       });
 
       conn.on("error", () => {
         mp.connected = false;
+        mp.guessInFlight = false;
         renderMpBar();
+        if (mp.inRoom) scheduleAutoReconnect();
       });
     }
 
     function hostStartMpRound() {
-      const deckMode = mp.deck;
-      const maxMistakes = deckMode === "grandline" ? 3 : 4;
-      const cats = generateBoard({ mode: deckMode, excludeIds: new Set(stats.recentCatIds) });
-      trackUsedCategories(cats);
-      const board = createFreshBoardState(cats, maxMistakes);
+      const { categories, maxMistakes, rng } = buildDeckForMp(mp.deck);
+      const board = createFreshBoardState(categories, maxMistakes, rng);
+      mp.roundId += 1;
+      mp.guessInFlight = false;
 
-      mpSend({
+      const startPayload = {
         type: "start_round",
+        roundId: mp.roundId,
         format: mp.format,
         deck: mp.deck,
+        coopSharedSelection: mp.coopSharedSelection,
         categories: board.categories,
         tiles: board.tiles,
         maxMistakes
-      });
+      };
 
-      startLocalMpRound({
-        format: mp.format,
-        deck: mp.deck,
-        categories: board.categories,
-        tiles: board.tiles,
-        maxMistakes
-      });
+      mpSend(startPayload);
+      startLocalMpRound(startPayload);
     }
 
-    async function startLocalMpRound({ format, deck, categories, tiles, maxMistakes }) {
+    async function startLocalMpRound({ roundId, format, deck, coopSharedSelection, categories, tiles, maxMistakes }) {
       clearActiveDiscoveries();
       stopConfetti();
+      if (typeof roundId === "number") mp.roundId = roundId;
       mp.format = format;
       mp.deck = deck;
+      if (typeof coopSharedSelection === "boolean") mp.coopSharedSelection = coopSharedSelection;
+      mp.guessInFlight = false;
       mp.partnerSelectedWords = [];
       mp.partnerDuel = {
         solvedColors: [],
@@ -2364,6 +2658,36 @@
       }
     }
 
+    function evaluateDuelScore() {
+      if (appState.activeMode !== "duel") return;
+      if (mp.session.scoredRoundId === mp.roundId) return;
+      const myBoard = getCurrentBoard();
+      const p = mp.partnerDuel;
+      if (myBoard.status === "playing" || p.status === "playing") return;
+
+      mp.session.scoredRoundId = mp.roundId;
+
+      if (myBoard.status === "won" && p.status === "lost") {
+        mp.session.myDuelWins += 1;
+      } else if (myBoard.status === "lost" && p.status === "won") {
+        mp.session.partnerDuelWins += 1;
+      } else if (myBoard.status === "won" && p.status === "won") {
+        const mySec = Math.floor(myBoard.elapsedMs / 1000);
+        const pSec = Math.floor(p.elapsedMs / 1000);
+        if (mySec < pSec) {
+          mp.session.myDuelWins += 1;
+        } else if (pSec < mySec) {
+          mp.session.partnerDuelWins += 1;
+        } else {
+          const myErr = myBoard.maxMistakes - myBoard.mistakesLeft;
+          const pErr = (p.maxMistakes || 4) - p.mistakesLeft;
+          if (myErr < pErr) mp.session.myDuelWins += 1;
+          else if (pErr < myErr) mp.session.partnerDuelWins += 1;
+        }
+      }
+      renderMpBar();
+    }
+
     function sendDuelProgress() {
       if (appState.activeMode !== "duel" || !mp.connected) return;
       const board = getCurrentBoard();
@@ -2379,23 +2703,117 @@
       });
     }
 
+    function sendCoopBoardSync() {
+      if (mp.role !== "host" || appState.activeMode !== "coop" || !mp.connected) return;
+      const board = getCurrentBoard();
+      mpSend({
+        type: "coop_sync_board",
+        roundId: mp.roundId,
+        solvedCategoryIds: board.solvedCategoryIds,
+        mistakesLeft: board.mistakesLeft,
+        previousGuessKeys: board.previousGuessKeys,
+        history: board.history,
+        status: board.status,
+        elapsedMs: board.elapsedMs,
+        coopStreak: mp.session.coopStreak
+      });
+    }
+
     function handleMpMessage(msg) {
       if (!msg || typeof msg !== "object") return;
 
       if (msg.type === "start_round") {
         startLocalMpRound(msg);
+      } else if (msg.type === "sync_state") {
+        mp.format = msg.format;
+        mp.deck = msg.deck;
+        mp.coopSharedSelection = !!msg.coopSharedSelection;
+        if (msg.session) {
+          mp.session.coopStreak = msg.session.coopStreak || 0;
+          mp.session.myDuelWins = msg.session.guestDuelWins || 0;
+          mp.session.partnerDuelWins = msg.session.hostDuelWins || 0;
+          mp.session.scoredRoundId = msg.session.scoredRoundId || null;
+        }
+
+        if (msg.format === "coop" && msg.coopBoard) {
+          mp.roundId = msg.roundId;
+          const board = createFreshBoardState(msg.categories, msg.maxMistakes, Math.random, msg.coopBoard.tiles);
+          board.solvedCategoryIds = [...msg.coopBoard.solvedCategoryIds];
+          board.mistakesLeft = msg.coopBoard.mistakesLeft;
+          board.previousGuessKeys = [...msg.coopBoard.previousGuessKeys];
+          board.history = [...msg.coopBoard.history];
+          board.status = msg.coopBoard.status;
+          board.elapsedMs = msg.coopBoard.elapsedMs || 0;
+          board.selectedWords = mp.coopSharedSelection ? [...(msg.coopBoard.selectedWords || [])] : [];
+          appState.coop = { board };
+          appState.activeMode = "coop";
+          renderAll();
+        } else if (msg.format === "duel") {
+          if (msg.hostDuel) mp.partnerDuel = msg.hostDuel;
+          if (mp.roundId !== msg.roundId || !appState.duel.board) {
+            startLocalMpRound(msg);
+          } else {
+            appState.activeMode = "duel";
+            evaluateDuelScore();
+            renderAll();
+            sendDuelProgress();
+          }
+        }
       } else if (msg.type === "request_new_round") {
         if (mp.role === "host") {
+          if (msg.format) mp.format = msg.format;
+          if (msg.deck) mp.deck = msg.deck;
+          if (typeof msg.coopSharedSelection === "boolean") mp.coopSharedSelection = msg.coopSharedSelection;
           hostStartMpRound();
+        }
+      } else if (msg.type === "mp_settings_live") {
+        if (typeof msg.coopSharedSelection === "boolean") {
+          mp.coopSharedSelection = msg.coopSharedSelection;
+          if (mp.coopSharedSelection) {
+            mp.partnerSelectedWords = [];
+          }
+          renderGrid();
+          updateButtons();
+          showToast(mp.coopSharedSelection ? "Включён общий выбор плиток" : "Включён раздельный выбор плиток");
         }
       } else if (msg.type === "coop_select") {
         if (appState.activeMode !== "coop") return;
-        mp.partnerSelectedWords = Array.isArray(msg.words) ? msg.words : [];
-        updatePartnerSelectionHighlights();
+        const incoming = Array.isArray(msg.words) ? msg.words : [];
+        if (mp.coopSharedSelection) {
+          const board = getCurrentBoard();
+          const validSet = new Set(board.tiles.map((t) => t.word));
+          board.selectedWords = incoming.filter((w) => validSet.has(w)).slice(0, 4);
+          mp.partnerSelectedWords = [];
+          gridContainer.querySelectorAll(".word-tile").forEach((btn) => {
+            btn.classList.toggle("selected", board.selectedWords.includes(btn.dataset.word));
+            btn.classList.remove("partner-selected");
+          });
+          updateButtons();
+        } else {
+          mp.partnerSelectedWords = incoming;
+          updatePartnerSelectionHighlights();
+        }
       } else if (msg.type === "coop_guess") {
         if (appState.activeMode !== "coop") return;
+        if (isAnimating || mp.guessInFlight) return;
         if (Array.isArray(msg.words) && msg.words.length === 4) {
           executeGuess(msg.words, true);
+        }
+      } else if (msg.type === "coop_sync_board") {
+        if (mp.role === "host" || appState.activeMode !== "coop" || msg.roundId !== mp.roundId) return;
+        const board = getCurrentBoard();
+        if (board.history.length !== msg.history.length || board.mistakesLeft !== msg.mistakesLeft || board.status !== msg.status) {
+          board.solvedCategoryIds = [...msg.solvedCategoryIds];
+          const solvedSet = new Set(board.solvedCategoryIds);
+          board.tiles = board.tiles.filter((t) => !solvedSet.has(t.categoryId));
+          board.selectedWords = board.selectedWords.filter((w) => board.tiles.some((t) => t.word === w));
+          board.mistakesLeft = msg.mistakesLeft;
+          board.previousGuessKeys = [...msg.previousGuessKeys];
+          board.history = [...msg.history];
+          board.status = msg.status;
+          board.elapsedMs = msg.elapsedMs || board.elapsedMs;
+          if (typeof msg.coopStreak === "number") mp.session.coopStreak = msg.coopStreak;
+          renderAll();
         }
       } else if (msg.type === "duel_progress") {
         if (appState.activeMode !== "duel") return;
@@ -2407,6 +2825,7 @@
           elapsedMs: msg.elapsedMs || 0,
           attempts: msg.attempts || 0
         };
+        evaluateDuelScore();
         renderMpBar();
         const myBoard = getCurrentBoard();
         if (myBoard.status !== "playing") {
@@ -2420,7 +2839,10 @@
     function updatePartnerSelectionHighlights() {
       const pSet = new Set(mp.partnerSelectedWords);
       gridContainer.querySelectorAll(".word-tile").forEach((btn) => {
-        btn.classList.toggle("partner-selected", appState.activeMode === "coop" && pSet.has(btn.dataset.word));
+        btn.classList.toggle(
+          "partner-selected",
+          appState.activeMode === "coop" && !mp.coopSharedSelection && pSet.has(btn.dataset.word)
+        );
       });
     }
 
@@ -2435,19 +2857,28 @@
       }
 
       mpBar.classList.remove("hidden");
+      const isLiveMp = mode === "coop" || mode === "duel";
+      btnMpSettings.classList.toggle("hidden", !isLiveMp || !mp.connected);
+      btnMpReconnect.classList.toggle("hidden", !isLiveMp || mp.connected || !mp.inRoom);
 
       if (mode === "coop") {
         mpDuelProgress.classList.add("hidden");
         mpDuelProgress.classList.remove("flex");
         mpTimerEl.classList.add("hidden");
-        mpStatusDot.style.backgroundColor = mp.connected ? "#a8d5ba" : "#d96b78";
-        mpStatusText.textContent = mp.connected ? "Вдвоём • Напарник онлайн" : "Вдвоём • Нет связи";
+        mpScoreBadge.classList.remove("hidden");
+        mpScoreBadge.textContent = `Серия: ${mp.session.coopStreak}`;
+        mpStatusDot.style.backgroundColor = mp.connected ? "#a8d5ba" : "#f3d58d";
+        mpStatusDot.classList.toggle("animate-pulse", !mp.connected && mp.inRoom);
+        mpStatusText.textContent = mp.connected ? "Вдвоём • Онлайн" : "Переподключение...";
       } else if (mode === "duel") {
         mpDuelProgress.classList.remove("hidden");
         mpDuelProgress.classList.add("flex");
         mpTimerEl.classList.remove("hidden");
-        mpStatusDot.style.backgroundColor = mp.connected ? "#a8d5ba" : "#d96b78";
-        mpStatusText.textContent = mp.connected ? "Дуэль" : "Дуэль • Нет связи";
+        mpScoreBadge.classList.remove("hidden");
+        mpScoreBadge.textContent = `${mp.session.myDuelWins} : ${mp.session.partnerDuelWins}`;
+        mpStatusDot.style.backgroundColor = mp.connected ? "#a8d5ba" : "#f3d58d";
+        mpStatusDot.classList.toggle("animate-pulse", !mp.connected && mp.inRoom);
+        mpStatusText.textContent = mp.connected ? "Дуэль" : "Переподключение...";
 
         mpPartnerSlots.innerHTML = "";
         for (let i = 0; i < 4; i++) {
@@ -2465,6 +2896,8 @@
         mpDuelProgress.classList.add("hidden");
         mpDuelProgress.classList.remove("flex");
         mpTimerEl.classList.remove("hidden");
+        mpScoreBadge.classList.add("hidden");
+        mpStatusDot.classList.remove("animate-pulse");
         mpStatusDot.style.backgroundColor = "#a5c8e8";
         mpStatusText.textContent = `Цель: ${formatMs(appState.challenge.targetMs)} • Ош.: ${appState.challenge.targetMistakes}`;
       }
@@ -2514,9 +2947,12 @@
         } else if (mode === "challenge") {
           modeSubtitle.textContent = "Вызов • Побей время и точность соперника";
         } else if (mode === "coop") {
-          modeSubtitle.textContent = mp.deck === "grandline" ? "Вдвоём • Гранд Лайн (One Piece)" : "Вдвоём • Совместная доска";
+          const deckLabel = mp.deck === "grandline" ? "Гранд Лайн" : (mp.deck === "daily" ? "Игра дня" : "Совместная доска");
+          const selLabel = mp.coopSharedSelection ? "Общий выбор" : "Раздельный выбор";
+          modeSubtitle.textContent = `Вдвоём • ${deckLabel} • ${selLabel}`;
         } else if (mode === "duel") {
-          modeSubtitle.textContent = mp.deck === "grandline" ? "Дуэль • Гранд Лайн • Кто быстрее?" : "Дуэль • Одна доска на двоих";
+          const deckLabel = mp.deck === "grandline" ? "Гранд Лайн" : (mp.deck === "daily" ? "Игра дня" : "Обычный микс");
+          modeSubtitle.textContent = `Дуэль • ${deckLabel} • Кто быстрее?`;
         }
       }
     }
@@ -2571,7 +3007,7 @@
         if (board.selectedWords.includes(tile.word)) {
           btn.classList.add("selected");
         }
-        if (appState.activeMode === "coop" && mp.partnerSelectedWords.includes(tile.word)) {
+        if (appState.activeMode === "coop" && !mp.coopSharedSelection && mp.partnerSelectedWords.includes(tile.word)) {
           btn.classList.add("partner-selected");
         }
 
@@ -2592,7 +3028,7 @@
 
     function updateButtons() {
       const board = getCurrentBoard();
-      const locked = isAnimating || board.status !== "playing";
+      const locked = isAnimating || mp.guessInFlight || board.status !== "playing";
       btnShuffle.disabled = locked;
       btnDeselect.disabled = locked || board.selectedWords.length === 0;
       btnSubmit.disabled = locked || board.selectedWords.length !== 4;
@@ -2660,6 +3096,7 @@
       completeCustomNote.classList.add("hidden");
       completeCompareBox.classList.add("hidden");
       btnCompleteChallenge.classList.add("hidden");
+      btnCompleteMpSettings.classList.toggle("hidden", (mode !== "coop" && mode !== "duel") || !mp.connected);
 
       const myMistakes = board.maxMistakes - board.mistakesLeft;
 
@@ -2724,7 +3161,7 @@
         btnCompletePrimary.textContent = "В Кампанию →";
       } else if (mode === "coop") {
         completeTitle.textContent = "Собрано вдвоём!";
-        completeDesc.textContent = `Отличная командная работа! Попыток: ${board.history.length} • Ошибок: ${myMistakes}`;
+        completeDesc.textContent = `Серия побед вдвоём: ${mp.session.coopStreak} • Попыток: ${board.history.length} • Ошибок: ${myMistakes}`;
         btnCompleteSecondary.classList.remove("hidden");
         btnCompleteSecondary.textContent = "Скопировать";
         btnCompletePrimary.textContent = "Ещё одна доска →";
@@ -2766,7 +3203,7 @@
     function showBoardFailedCard(mode, board) {
       failedCompareBox.classList.add("hidden");
       failedTitle.textContent = "Попытки закончились";
-
+      btnFailedMpSettings.classList.toggle("hidden", (mode !== "coop" && mode !== "duel") || !mp.connected);
       if (mode === "campaign") {
         failedDesc.textContent = "Проигрыш на любом этапе сбрасывает прохождение. Всё перемешается заново с 1-го этапа.";
         btnRetryBoard.textContent = "Начать заново с 1-го этапа";
@@ -2962,10 +3399,12 @@
 
     async function handleSubmit() {
       const board = getCurrentBoard();
-      if (isAnimating || board.status !== "playing" || board.selectedWords.length !== 4) return;
+      if (isAnimating || mp.guessInFlight || board.status !== "playing" || board.selectedWords.length !== 4) return;
       const guessWords = [...board.selectedWords];
 
       if (appState.activeMode === "coop" && mp.connected) {
+        mp.guessInFlight = true;
+        updateButtons();
         mpSend({ type: "coop_guess", words: guessWords });
       }
       await executeGuess(guessWords, false);
@@ -2973,12 +3412,22 @@
 
     async function executeGuess(guessWords, fromRemote = false) {
       const board = getCurrentBoard();
-      if (board.status !== "playing" || guessWords.length !== 4) return;
-      if (isAnimating && !fromRemote) return;
+      if (board.status !== "playing" || guessWords.length !== 4) {
+        mp.guessInFlight = false;
+        return;
+      }
+      if (isAnimating) {
+        if (!fromRemote) mp.guessInFlight = false;
+        return;
+      }
 
       // Ensure all 4 words are still on the board
       const selectedTiles = guessWords.map((w) => board.tiles.find((t) => t.word === w)).filter(Boolean);
-      if (selectedTiles.length !== 4) return;
+      if (selectedTiles.length !== 4) {
+        mp.guessInFlight = false;
+        updateButtons();
+        return;
+      }
 
       const guessKey = [...guessWords].sort().join("|");
       const guessSet = new Set(guessWords);
@@ -2992,10 +3441,13 @@
         selectedEls.forEach((el) => el.classList.add("tile-shake"));
         await sleep(400);
         selectedEls.forEach((el) => el.classList.remove("tile-shake"));
+        mp.guessInFlight = false;
+        updateButtons();
         return;
       }
 
       isAnimating = true;
+      mp.guessInFlight = true;
       updateButtons();
 
       selectedEls.forEach((el, i) => {
@@ -3045,6 +3497,9 @@
         if (appState.activeMode === "duel" && !isFinalGroup) {
           sendDuelProgress();
         }
+        if (appState.activeMode === "coop" && !isFinalGroup) {
+          sendCoopBoardSync();
+        }
 
         const discoveryPromise = animateDiscoveryToSlot(category, targetSlotIndex, board, () => {
           renderSolvedTray(catIdNum);
@@ -3056,11 +3511,13 @@
           await discoveryPromise;
           board.status = "won";
           isAnimating = false;
+          mp.guessInFlight = false;
           handleBoardWon();
           return;
         }
 
         isAnimating = false;
+        mp.guessInFlight = false;
         updateButtons();
       } else {
         SFX.wrong();
@@ -3082,10 +3539,16 @@
             stats.infiniteStreak = 0;
             saveStats();
           }
+          if (appState.activeMode === "coop") {
+            mp.session.coopStreak = 0;
+            sendCoopBoardSync();
+          }
           if (appState.activeMode === "duel") {
             sendDuelProgress();
+            evaluateDuelScore();
           }
           isAnimating = false;
+          mp.guessInFlight = false;
           saveState();
           renderAll();
           return;
@@ -3094,8 +3557,12 @@
         if (appState.activeMode === "duel") {
           sendDuelProgress();
         }
+        if (appState.activeMode === "coop") {
+          sendCoopBoardSync();
+        }
 
         isAnimating = false;
+        mp.guessInFlight = false;
         updateButtons();
         saveState();
       }
@@ -3143,8 +3610,13 @@
       } else if (mode === "grandline") {
         stats.grandlineWins += 1;
         startConfetti();
+      } else if (mode === "coop") {
+        mp.session.coopStreak += 1;
+        sendCoopBoardSync();
+        startConfetti();
       } else if (mode === "duel") {
         sendDuelProgress();
+        evaluateDuelScore();
         startConfetti();
       } else {
         startConfetti();
@@ -3304,7 +3776,25 @@
       mpTabJoin.classList.toggle("active", tab === "join");
       mpPanelCreate.classList.toggle("hidden", tab !== "create");
       mpPanelJoin.classList.toggle("hidden", tab !== "join");
+      mpCreateCoopModeBox.classList.toggle("hidden", mp.format !== "coop");
       mpModal.classList.remove("hidden");
+    }
+
+    function openMpSettingsModal() {
+      mpSettingsDraft = {
+        format: mp.format,
+        deck: mp.deck,
+        coopSharedSelection: mp.coopSharedSelection
+      };
+      syncMpSettingsModalUI();
+      mpSettingsModal.classList.remove("hidden");
+    }
+
+    function syncMpSettingsModalUI() {
+      mpsFormatBtns.forEach((b) => b.classList.toggle("active", b.dataset.mpsFormat === mpSettingsDraft.format));
+      mpsDeckBtns.forEach((b) => b.classList.toggle("active", b.dataset.mpsDeck === mpSettingsDraft.deck));
+      mpsSharedBtns.forEach((b) => b.classList.toggle("active", (b.dataset.mpsShared === "true") === mpSettingsDraft.coopSharedSelection));
+      mpsCoopBox.classList.toggle("hidden", mpSettingsDraft.format !== "coop");
     }
 
     function openBuilderModal() {
@@ -3556,9 +4046,10 @@
       btn.addEventListener("click", () => {
         mp.format = btn.dataset.mpFormat;
         mpFormatBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        mpCreateCoopModeBox.classList.toggle("hidden", mp.format !== "coop");
         mpFormatHint.textContent =
           mp.format === "coop"
-            ? "Общая доска и жизни. Выборы напарника подсвечиваются тонкой рамкой в реальном времени."
+            ? "Общая доска и жизни. Выборы напарника подсвечиваются в реальном времени."
             : "Одинаковая доска и старт по отсчёту 3-2-1. Виден только прогресс соперника по 4 группам.";
       });
     });
@@ -3568,6 +4059,85 @@
         mp.deck = btn.dataset.mpDeck;
         mpDeckBtns.forEach((b) => b.classList.toggle("active", b === btn));
       });
+    });
+
+    mpCoopSharedBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mp.coopSharedSelection = btn.dataset.mpCoopShared === "true";
+        mpCoopSharedBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        mpCoopSharedHint.textContent = mp.coopSharedSelection
+          ? "Нажатие на плитку сразу выбирает её у обоих игроков — удобно собирать четвёрку вместе."
+          : "Каждый отмечает слова сам, а выборы напарника видны тонкой рамкой.";
+      });
+    });
+
+    // In-Room Settings Modal listeners
+    btnMpSettings.addEventListener("click", openMpSettingsModal);
+    btnCompleteMpSettings.addEventListener("click", openMpSettingsModal);
+    btnFailedMpSettings.addEventListener("click", openMpSettingsModal);
+    btnCloseMpSettings.addEventListener("click", () => mpSettingsModal.classList.add("hidden"));
+    btnMpsDone.addEventListener("click", () => mpSettingsModal.classList.add("hidden"));
+    mpSettingsModal.addEventListener("click", (e) => {
+      if (e.target === mpSettingsModal) mpSettingsModal.classList.add("hidden");
+    });
+
+    mpsFormatBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mpSettingsDraft.format = btn.dataset.mpsFormat;
+        syncMpSettingsModalUI();
+      });
+    });
+
+    mpsDeckBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mpSettingsDraft.deck = btn.dataset.mpsDeck;
+        syncMpSettingsModalUI();
+      });
+    });
+
+    mpsSharedBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextShared = btn.dataset.mpsShared === "true";
+        mpSettingsDraft.coopSharedSelection = nextShared;
+        syncMpSettingsModalUI();
+        // Apply live if currently in Co-op so the active board doesn't need to reset
+        if (appState.activeMode === "coop" && mp.connected) {
+          mp.coopSharedSelection = nextShared;
+          if (nextShared) mp.partnerSelectedWords = [];
+          mpSend({ type: "mp_settings_live", coopSharedSelection: nextShared });
+          renderModeHeader();
+          renderGrid();
+          updateButtons();
+        }
+      });
+    });
+
+    btnMpsStartRound.addEventListener("click", () => {
+      if (!mp.connected) {
+        showToast("Нет соединения с напарником");
+        return;
+      }
+      mpSettingsModal.classList.add("hidden");
+      if (mp.role === "host") {
+        mp.format = mpSettingsDraft.format;
+        mp.deck = mpSettingsDraft.deck;
+        mp.coopSharedSelection = mpSettingsDraft.coopSharedSelection;
+        hostStartMpRound();
+      } else {
+        mpSend({
+          type: "request_new_round",
+          format: mpSettingsDraft.format,
+          deck: mpSettingsDraft.deck,
+          coopSharedSelection: mpSettingsDraft.coopSharedSelection
+        });
+        showToast("Запускаем новый раунд...");
+      }
+    });
+
+    btnMpReconnect.addEventListener("click", () => {
+      mp.reconnectAttempts = 0;
+      showToast("Пробуем переподключиться...");
+      attemptReconnectNow();
     });
 
     btnMpCreateRoom.addEventListener("click", createMpRoom);
@@ -3679,6 +4249,12 @@
 
     window.addEventListener("resize", resizeConfettiCanvas);
     window.addEventListener("hashchange", checkUrlHash);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && mp.inRoom && !mp.connected) {
+        mp.reconnectAttempts = 0;
+        attemptReconnectNow();
+      }
+    });
 
     window.addEventListener("load", () => {
       loadStorage();
